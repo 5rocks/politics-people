@@ -4,6 +4,7 @@
     python refresh.py <인증키> --dry    무엇이 바뀌는지만 보기
     python refresh.py <인증키> --photos 고화질 사진 주소 수집 → data/photos.json
     python refresh.py <인증키> --activity 대표발의 · 공동발의 · 본회의 표결 → data/votes.json, data/bills/, data/cosponsor/
+    python refresh.py --local           시·도지사 · 시장·군수·구청장(2026 지방선거 당선인, DATA_GO_KR_KEY) → data/local.json
     python refresh.py --hot             입법예고 중 국민 의견이 많은 법안 → data/hot.json (키 필요 없음)
     python refresh.py <인증키> --nec      학력·경력·득표(선관위, 환경변수 DATA_GO_KR_KEY 필요) → data/nec.json
     (인증키 자리에 $env:ASSEMBLY_KEY 를 쓰면 된다)
@@ -224,6 +225,77 @@ def collect_nec():
     print(f'{NEC} 저장됨')
 
 
+LOCAL = DATA / 'local.json'
+# index.html · check.py의 ALIAS와 같아야 한다 (2013년 경계와 지금 행정구역이 다른 곳)
+ALIAS = {'23남구': '23미추홀구', '29세종시': '29세종특별자치시', '33청원군': '33청주시청원구', '37군위군': '22군위군'}
+
+
+def nec_winners(sg, code):
+    """선관위 당선인 정보 한 종류를 끝까지 받는다. sgTypecode 2 국회의원 · 3 시도지사 · 4 구시군장"""
+    import os
+    nk = os.environ.get('DATA_GO_KR_KEY') or sys.exit('환경변수 DATA_GO_KR_KEY 가 없다 (공공데이터포털 인증키)')
+    got, page = [], 1
+    while True:
+        d = json.loads(get('https://apis.data.go.kr/9760000/WinnerInfoInqireService2/getWinnerInfoInqire'
+                           f'?serviceKey={nk}&sgId={sg}&sgTypecode={code}&numOfRows=100&pageNo={page}&resultType=json'))
+        body = d['response'].get('body') or {}
+        got += (body.get('items') or {}).get('item') or []
+        if len(got) >= int(body.get('totalCount') or 0):
+            return got
+        page += 1
+
+
+def collect_local():
+    """2026-06-03 지방선거 당선인 → data/local.json
+    {"el": 선거, "people": [[직함, 이름, 정당, 득표율, 득표수, 학력, [경력]], ...],
+     "sido": {시도코드: people 번호}, "sgg": {지도 지역 키: [people 번호, ...]}}
+
+    지도 지역(sgg.json 251곳)은 2013년 경계라 일반구로 쪼개져 있다(수원시권선구 등). 시장은 그 구들 모두에 붙인다.
+    세종·제주는 기초단체장을 뽑지 않아 시·도지사만 있다. 당선 뒤 사퇴·보궐은 반영되지 않는다.
+    """
+    SG = '20260603'
+    members = json.loads(OUT.read_text(encoding='utf-8'))
+    codes = {'광주광역시': {'24'}, '전라남도': {'36'}}   # 통합 지역 기초단체는 선관위가 옛 시도 이름으로 준다
+    for m in members:
+        codes.setdefault(m['sido'], set()).add(m['code'])   # 전남광주통합특별시는 24, 36 둘
+    people, sido, sgg = [], {}, {}
+
+    def add(title, i):
+        people.append([title, i['name'], i['jdName'], i['dugyul'], int(i['dugsu'] or 0), i['edu'],
+                       [c for c in (i['career1'], i['career2']) if c]])
+        return len(people) - 1
+
+    for i in nec_winners(SG, 3):
+        n = add(i['sdName'] + ('지사' if i['sdName'].endswith('도') else '장'), i)
+        for c in codes.get(i['sdName']) or sys.exit(f"시도 코드를 모르는 곳: {i['sdName']}"):
+            sido[c] = n
+
+    regions = {}
+    for f in json.loads((DATA / 'sgg.json').read_text(encoding='utf-8'))['features']:
+        k = f['properties']['code'][:2] + re.sub(r'\s', '', f['properties']['name'])
+        regions[ALIAS.get(k, k)] = True
+    unused = []
+    # 2026-07 인천 행정체제 개편으로 새로 생긴 구. 2013 경계 지도에서는 옛 구 자리에 함께 붙인다
+    INCHEON = {'영종구': ['중구'], '제물포구': ['중구', '동구'], '검단구': ['서구']}
+    for i in nec_winners(SG, 4):
+        w = i['sggName'].replace(' ', '')        # wiwName은 '수원시팔달구'처럼 한 구만 줄 때가 있다
+        olds = INCHEON.get(w, [w]) if i['sdName'] == '인천광역시' else [w]
+        n = add(w + {'구': '청장', '군': '수'}.get(w[-1], '장'), i)
+        hit = [k for k in regions if k[:2] in codes.get(i['sdName'], ())
+               and any(k[2:] == o or (o.endswith('시') and k[2:].startswith(o)) for o in olds)]   # 시 → 그 시의 일반구들
+        if not hit:
+            unused.append(f"{i['sdName']} {w}")
+        for k in hit:
+            sgg.setdefault(k, []).append(n)
+    left = [k for k in regions if k not in sgg and k[:2] not in ('29', '39')]
+    print(f'시·도지사 {len(sido)}개 코드 · 시장·군수·구청장 {len(people) - len(set(sido.values()))}명 → 지도 {len(sgg)}/{len(regions)}곳')
+    if unused or left:
+        sys.exit(f'못 붙은 당선인: {unused} / 단체장 없는 지역: {left}')
+    LOCAL.write_text(json.dumps({'el': '2026-06-03 지방선거', 'people': people, 'sido': sido, 'sgg': sgg},
+                                ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'{LOCAL} 저장됨')
+
+
 HOT = DATA / 'hot.json'
 PAL = 'https://pal.assembly.go.kr/napal/lgsltpa/lgsltpaOngoing/'
 
@@ -255,6 +327,8 @@ def collect_hot():
 def main():
     if '--hot' in sys.argv:
         return collect_hot()
+    if '--local' in sys.argv:
+        return collect_local()
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     key, dry = sys.argv[1], '--dry' in sys.argv

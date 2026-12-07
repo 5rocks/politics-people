@@ -16,13 +16,14 @@ One place where a citizen can see their representatives and what they do. Today:
 Map-first and person-first for the ordinary citizen, unlike the official assembly portals which are organized around the institution. Not an official site.
 
 ## Operating Context
-Static site (`index.html` + `data/*.json`), no build, no libraries. Live member data pulled in-browser from the 열린국회정보 OpenAPI (CORS open) when a key is provided via `?key=`, otherwise a stored snapshot. Served locally with `py -m http.server 8000`.
+Static site (`index.html` + `data/*.json`), no build, no libraries, published on GitHub Pages. No API key in the browser: `refresh.py` builds snapshots with keys from env vars. Served locally with `py -m http.server 8000`.
 
 ## Capabilities and Constraints
 - 254 district seats, 251 시군구 boundaries; Ulleung as inset. Multi-시군구 districts light together.
 - Search by region or member name; drag/keyboard resize of the map column (persisted).
 - Large photos (~700×990) linked from the assembly site for 290/299 members.
-- Not yet: 46 proportional members, bills/activities, local officials.
+- Top views: 국회의원 map | 시장·도지사 map (2026-06-03 local-election winners, same map recolored) | 의견 많은 법안 (입법예고 opinion counts).
+- Not yet: 46 proportional members, local councils; mayors are not in search yet.
 - Must NOT use any real agency's logo, emblem, name, or "official e-government site" banner (impersonation).
 
 ## Brand Commitments

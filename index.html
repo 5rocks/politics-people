@@ -216,6 +216,30 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
   .pq{max-width:none;flex-basis:100%}
   #ppager{margin:0 auto}
 }
+/* ---------- 시장·도지사 ---------- */
+.cover dl.ppl dd::after{content:'명'}
+.govh{margin-top:24px;font-size:17px;font-weight:700;letter-spacing:-.02em}
+.govs{list-style:none;padding:0;margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.govs li{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--bg);font-size:14.5px;min-width:0}
+.govs i{flex:none;width:8px;height:8px;border-radius:50%}
+.govs span{color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.govs b{margin-left:auto;font-weight:700;white-space:nowrap}
+.cover .lnote,.local .lnote{margin-top:16px;padding:0;background:none;font-size:13px;color:var(--ink-3)}
+.local{display:flex;flex-direction:column;gap:12px;overflow:auto;scrollbar-width:none;min-height:0}
+.local>.back{align-self:flex-start;padding:4px 0;border:0;background:none;font:inherit;font-size:13.5px;color:var(--ink-3);cursor:pointer}
+.local>.back:hover{color:var(--ink)}
+.local>.lnote{margin:0 4px}
+.lcard{background:var(--card);border-radius:24px;padding:20px 24px}
+.lhead{display:flex;align-items:center;gap:16px}
+.lhead .mono{flex:none;width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--pc);color:#fff;font-size:24px;font-weight:800}
+.lcard .region{font-size:14.5px;font-weight:600;color:var(--ink-2);line-height:1.4}
+.lcard h2{font-size:22px;font-weight:700;letter-spacing:-.035em;line-height:1.2}
+.lcard .chip{margin-top:6px}
+.lcard.big .mono{width:72px;height:72px;border-radius:22px;font-size:30px}
+.lcard.big h2{font-size:clamp(28px,2.6vw,34px)}
+.lcard .facts{margin-top:12px}
+.lcard:not(.big) .facts dd,.lcard:not(.big) .facts dt{padding:9px 0;font-size:14.5px}
+
 /* ---------- 보기 전환: 지도로 찾기 | 의견 많은 법안 ---------- */
 .views{display:inline-flex;gap:4px;margin-top:20px;padding:5px;background:var(--card);border-radius:18px;box-shadow:0 6px 20px -14px rgba(25,31,40,.3)}
 .views button{padding:11px 20px;border:0;border-radius:14px;background:none;font:inherit;font-size:16px;font-weight:700;color:var(--ink-3);cursor:pointer;transition:background .2s var(--ease),color .2s}
@@ -270,7 +294,8 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
   </div>
 
   <nav class="views" role="tablist" aria-label="보기">
-    <button type="button" role="tab" data-view="map" aria-selected="true" aria-controls="mapview">지도로 찾기</button>
+    <button type="button" role="tab" data-view="map" aria-selected="true" aria-controls="mapview">국회의원</button>
+    <button type="button" role="tab" data-view="local" aria-selected="false" aria-controls="mapview">시장·도지사</button>
     <button type="button" role="tab" data-view="issues" aria-selected="false" aria-controls="issues">의견 많은 법안</button>
   </nav>
   <section id="issues" aria-label="의견 많은 법안" hidden>
@@ -420,20 +445,18 @@ function drawMap(geo) {
 
   for (const f of geo.features) {
     const name = f.properties.name;
-    const k = key(f.properties.code, name), list = byArea[k] || [];
-    const p = el('path', {
-      d: (isle(f) ? inProj : proj).d(f),
-      fill: list.length ? color(list[0].party) : 'var(--none)',
-    });
+    const k = key(f.properties.code, name);
+    const p = el('path', {d: (isle(f) ? inProj : proj).d(f), fill: areaColor(k)});
     p.style.animationDelay =
       (isle(f) ? 0.34 : (1 - (proj.lat(rings(f)[0][0][1]) - lo) / (hi - lo)) * 0.34).toFixed(3) + 's';
 
     p.addEventListener('click', e => tapArea(k, e));
     p.addEventListener('pointermove', e => {
+      const list = mode === 'local' ? headsOf(k).map(h => ({name: h[1], party: h[2]})) : byArea[k] || [];
       tip.innerHTML = list.length
         ? '<i style="background:' + color(list[0].party) + '"></i><b>' + name + '</b>' +
           '<small>' + list.map(m => m.name).join(' · ') + '</small>'
-        : '<b>' + name + '</b><small>정보 없음</small>';
+        : '<b>' + name + '</b><small>' + (mode === 'local' ? '시장·군수를 따로 뽑지 않는 곳' : '정보 없음') + '</small>';
       tip.classList.add('show');
       tip.style.left = Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 10) + 'px';
       tip.style.top = (e.clientY - 44) + 'px';
@@ -449,6 +472,7 @@ function drawMap(geo) {
 let sel = {k: null, i: 0};
 
 function select(k, i) {
+  if (mode === 'local') return selectLocal(k);
   sel = {k, i: i || 0, tab: 'info', page: 1, only: '', q: ''};
   const list = byArea[k] || [];
   // 선거구가 여러 시군구에 걸치면(예: 순천·광양·곡성·구례) 그 지역을 모두 함께 밝힌다
@@ -727,6 +751,7 @@ function drawCover(members) {
   svg.classList.remove('sel');
   document.querySelectorAll('#map path.on').forEach(p => p.classList.remove('on'));
   wire();
+  if (mode === 'local') return drawLocalCover();
 
   const n = {};
   for (const m of allMembers) n[m.party] = (n[m.party] || 0) + 1;
@@ -743,6 +768,82 @@ function drawCover(members) {
       '작은 지역은 한 번 누르면 확대되고, 한 번 더 누르면 선택됩니다. 마우스 휠로도 확대할 수 있어요.<br>' +
       '검색창에 <kbd>목포</kbd> 또는 <kbd>김원이</kbd>처럼 입력해도 됩니다.</p>' +
     '</div>';
+}
+
+/* ---------- 시장·도지사 (refresh.py --local, 선관위 당선인) ----------
+   같은 지도를 시장·군수·구청장의 정당색으로 다시 칠한다. 사진은 API에 없어 이름 첫 글자로 대신한다.
+   local.people: [직함, 이름, 정당, 득표율, 득표수, 학력, [경력]] · sgg: {지역 키: [번호]} · sido: {시도코드: 번호} */
+let mode = 'mp', local = null;
+const headsOf = k => local ? (local.sgg[k] || []).map(i => local.people[i]) : [];
+const govOf = k => local && local.people[local.sido[k.slice(0, 2)]];
+function areaColor(k) {
+  if (mode === 'local') { const h = headsOf(k)[0] || govOf(k); return h ? color(h[2]) : 'var(--none)'; }
+  const list = byArea[k] || [];
+  return list.length ? color(list[0].party) : 'var(--none)';
+}
+async function setMode(m) {
+  if (m === 'local' && !local) local = await getJSON('data/local.json');
+  if (m === 'local' && !local) return;   // 못 받았으면 국회의원 지도에 머문다
+  mode = m;
+  for (const k in paths) paths[k].forEach(p => p.setAttribute('fill', areaColor(k)));
+  drawCover();
+}
+
+function drawLocalCover() {
+  // 기초단체장이 둘 이상 붙은 지역(인천 개편)이 있어 사람 번호로 센다
+  const heads = [...new Set(Object.values(local.sgg).flat())].map(i => local.people[i]);
+  const n = {};
+  for (const h of heads) n[h[2]] = (n[h[2]] || 0) + 1;
+  const sorted = Object.entries(n).sort((a, b) => b[1] - a[1]);
+  const govs = [...new Set(Object.values(local.sido))].map(i => local.people[i]);
+  document.getElementById('sheet').innerHTML =
+    '<div class="cover">' +
+      '<h2>시장·군수·구청장 ' + heads.length + '명의<br>지도</h2>' +
+      '<div class="bar">' + sorted.map(pc =>
+        '<span style="flex:' + pc[1] + ';background:' + color(pc[0]) + '"></span>').join('') + '</div>' +
+      '<dl class="seats ppl">' + sorted.map(pc =>
+        '<dt><i style="background:' + color(pc[0]) + '"></i>' + esc(pc[0]) + '</dt>' +
+        '<dd class="num">' + pc[1] + '</dd>').join('') + '</dl>' +
+      '<h3 class="govh">시·도지사 ' + govs.length + '명</h3>' +
+      '<ul class="govs">' + govs.map(g =>
+        '<li><i style="background:' + color(g[2]) + '"></i><span>' + esc(g[0].replace(/(특별자치|특별|광역|통합)/g, '')) + '</span><b>' + esc(g[1]) + '</b></li>').join('') + '</ul>' +
+      '<p class="lnote">' + esc(local.el) + ' 당선인 기준 · 출처 : 중앙선거관리위원회. 당선 뒤 사퇴·보궐선거는 반영되지 않았어요.</p>' +
+    '</div>';
+}
+
+function headHTML(h, big) {
+  const facts = [
+    ['당선', esc(local.el) + ' · 득표율 ' + esc(h[3]) + '%' + (h[4] ? ' <span class="sub">(' + h[4].toLocaleString('ko-KR') + '표)</span>' : '')],
+    ['학력', h[5] && esc(h[5])],
+    ['경력', h[6].length && h[6].map(esc).join('<br>')],
+  ].filter(f => f[1]);
+  return '<article class="lcard' + (big ? ' big' : '') + '" style="--pc:' + color(h[2]) + '">' +
+    '<div class="lhead"><span class="mono" aria-hidden="true">' + esc(h[1].slice(0, 1)) + '</span>' +
+      '<div><div class="region">' + esc(h[0]) + '</div><h2>' + esc(h[1]) + '</h2>' +
+      '<div class="chip"><i></i>' + esc(h[2]) + '</div></div></div>' +
+    '<dl class="facts">' + facts.map(f => '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>').join('') + '</dl></article>';
+}
+
+function selectLocal(k) {
+  sel = {k, i: 0};
+  const heads = headsOf(k), gov = govOf(k);
+  // 같은 시장이 맡는 일반구(수원시 4개 구 등)를 함께 밝힌다
+  const mine = new Set((local.sgg[k] || []));
+  const lit = Object.keys(paths).filter(kk => (local.sgg[kk] || []).some(i => mine.has(i)));
+  svg.classList.add('sel');
+  document.querySelectorAll('#map path.on').forEach(p => p.classList.remove('on'));
+  (lit.length ? lit : [k]).forEach(kk => (paths[kk] || []).forEach(p => p.classList.add('on')));
+
+  const box = document.getElementById('sheet');
+  box.innerHTML = '<div class="local">' + BACK +
+    (heads.length ? heads.map(h => headHTML(h, true)).join('')
+      : '<p class="lnote">' + esc(k.slice(2)) + '은(는) 시장·군수를 따로 뽑지 않아요. 아래 시·도지사가 맡아요.</p>') +
+    (heads.length > 1 ? '<p class="lnote">2026년 7월 인천 행정구역 개편으로 이 지역은 여러 구에 걸쳐 있어요.</p>' : '') +
+    (gov ? headHTML(gov, false) : '') +
+    '<p class="lnote">출처 : 중앙선거관리위원회 당선인 정보 (' + esc(local.el) + '). 당선 뒤 사퇴·보궐선거는 반영되지 않았어요.</p>' +
+  '</div>';
+  wire();
+  if (innerWidth <= 960) box.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 
 /* ---------- 의견 많은 법안 (refresh.py --hot) ----------
@@ -775,6 +876,7 @@ document.querySelector('.views').onclick = e => {
   document.querySelectorAll('.views button').forEach(x => x.setAttribute('aria-selected', x === b));
   document.getElementById('issues').hidden = !issues;
   document.getElementById('mapview').hidden = issues;
+  if (!issues) setMode(b.dataset.view === 'local' ? 'local' : 'mp');
   if (issues && !hotP) hotP = getJSON('data/hot.json').then(h => {
     document.getElementById('hotlist').innerHTML = hotHTML(h);
     document.getElementById('hotwhen').textContent = h ? h.at + ' 기준 · 매일 아침 갱신' : '';
