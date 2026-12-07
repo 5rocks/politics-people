@@ -42,10 +42,10 @@ const areas = {
                      {name: '이순신', party: '더불어민주당', terms: '3선', district: '수원시 병',
                       sido: '경기도', photo: PIC}],
 };
-const {select, drawCover, billsHTML, votesHTML, pagerHTML, newsHTML} = new Function(
+const {select, drawCover, billsHTML, votesHTML, pagerHTML, newsHTML, hotHTML} = new Function(
   'document', 'svg', 'byArea', 'byDistrict', 'paths', 'innerWidth',
   cut('const CSS_VAR', '// 2013년') + cut('/* ---------- 선택', '/* ---------- 검색') +
-  '; return {select, drawCover, billsHTML, votesHTML, pagerHTML, newsHTML};')(doc, svgStub, areas, {}, {}, 1440);
+  '; return {select, drawCover, billsHTML, votesHTML, pagerHTML, newsHTML, hotHTML};')(doc, svgStub, areas, {}, {}, 1440);
 
 const has = (label, ...needles) => {
   for (const n of needles) check(box.innerHTML.includes(n), `${label} → 없음: ${n}`);
@@ -141,6 +141,11 @@ console.log('전국 현황 복귀: 정상');
   h = newsHTML('김원이');
   check(h.includes('query=%22%EA%B9%80%EC%9B%90%EC%9D%B4%22%20%EC%9D%98%EC%9B%90') && h.includes('네이버') && !h.includes('<ol>'), '뉴스 → 포털 링크만');
   console.log('뉴스: 포털 링크만');
+  // 의견 많은 법안: 의견 수 천 단위 쉼표 · 이스케이프 · 국회입법예고 링크 · 자료 없음
+  h = hotHTML({at: '2026-12-08', items: [['PRC_A1', '<가>법 (홍길동의원 등 10인)', '보건복지위원회', 2451]]});
+  check(h.includes('의견 2,451건') && h.includes('&lt;가&gt;법') && h.includes('lgsltPaId=PRC_A1') && h.includes('2026-12-08 기준'), '의견 많은 법안 목록');
+  check(hotHTML(null).includes('자료가 없어요'), '의견 많은 법안 없음');
+  console.log('의견 많은 법안: 의견 수 · 이스케이프 · 링크 · 없음');
 }
 
 // ── 지도 크기 조절 ──────────────────────────────────────────

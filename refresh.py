@@ -4,6 +4,7 @@
     python refresh.py <인증키> --dry    무엇이 바뀌는지만 보기
     python refresh.py <인증키> --photos 고화질 사진 주소 수집 → data/photos.json
     python refresh.py <인증키> --activity 대표발의 · 공동발의 · 본회의 표결 → data/votes.json, data/bills/, data/cosponsor/
+    python refresh.py --hot             입법예고 중 국민 의견이 많은 법안 → data/hot.json (키 필요 없음)
     python refresh.py <인증키> --nec      학력·경력·득표(선관위, 환경변수 DATA_GO_KR_KEY 필요) → data/nec.json
     (인증키 자리에 $env:ASSEMBLY_KEY 를 쓰면 된다)
 
@@ -223,7 +224,37 @@ def collect_nec():
     print(f'{NEC} 저장됨')
 
 
+HOT = DATA / 'hot.json'
+PAL = 'https://pal.assembly.go.kr/napal/lgsltpa/lgsltpaOngoing/'
+
+
+def collect_hot():
+    """국회입법예고에서 진행 중인 법안을 의견 수 많은 순으로 10건 → data/hot.json
+    {"at": 모은 날, "items": [[의안ID, 법안명(발의자), 소관위, 의견 수], ...]}
+
+    '논란'을 우리가 판단하지 않는다. 국회 사이트가 세는 의견 수(찬반 구분 없음)만 그대로 옮긴다.
+    OpenAPI(nknalejkafmvgzmpt)에는 의견 수가 없어 목록 화면을 읽는다.
+    """
+    import datetime, html
+    page = get(PAL + 'list.do?sortCol=OPN_CNT&sortGbn=DESC&pageUnit=10')
+    rows = []
+    for tr in re.findall(r'<tr[^>]*>(.*?)</tr>', page, re.S):   # 줄 단위로 끊어야 칸이 옆 줄과 섞이지 않는다
+        name = re.search(r'lgsltPaId=(PRC_\w+)"\s*class="board_subject">([^<]+)</a>', tr)
+        cnt = re.search(r'<td class="align_right">([\d,]+)</td>', tr)
+        cmit = re.search(r'<ul class="m_date">\s*<li>[^<]*</li>\s*<li>([^<]*)</li>', tr)
+        if name and cnt:
+            rows.append((name[1], name[2], cmit[1] if cmit else '', cnt[1]))
+    if len(rows) < 5:
+        sys.exit(f'입법예고 목록을 {len(rows)}건밖에 못 읽었다. 화면 구조가 바뀌었는지 확인할 것.')
+    items = [[i, html.unescape(n).strip(), c.strip(), int(o.replace(',', ''))] for i, n, c, o in rows]
+    HOT.write_text(json.dumps({'at': datetime.date.today().isoformat(), 'items': items},
+                              ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'{HOT} 저장됨 ({len(items)}건, 최다 의견 {items[0][3]:,})')
+
+
 def main():
+    if '--hot' in sys.argv:
+        return collect_hot()
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     key, dry = sys.argv[1], '--dry' in sys.argv

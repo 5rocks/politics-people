@@ -1,0 +1,23 @@
+# 매일 아침 '의견 많은 법안'(data/hot.json)만 새로 받는다. 인증키가 필요 없는 수집이라 Secrets도 없다.
+name: 의견 많은 법안 갱신
+on:
+  schedule:
+    - cron: '0 22 * * *'   # 한국 시간 매일 07:00
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  hot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python refresh.py --hot
+      - run: |
+          git diff --quiet data/hot.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "의견 많은 법안 갱신"
+          git push
