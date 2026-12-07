@@ -241,6 +241,83 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .lcard .facts{margin-top:12px}
 .lcard .facts dd,.lcard .facts dt{padding:9px 0;font-size:15px}
 
+/* ---------- 정치 백과 ---------- */
+#wiki{margin-top:20px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
+#wiki[hidden]{display:none}
+.wtoc{position:sticky;top:20px;background:var(--card);border-radius:24px;padding:20px 14px}
+.wtoc-h{padding:0 10px 8px;font-size:13px;font-weight:700;color:var(--ink-3)}
+.wtoc ol{list-style:none;padding:0;counter-reset:t}
+.wtoc li{counter-increment:t}
+.wtoc a{display:flex;gap:10px;padding:9px 10px;border-radius:12px;color:var(--ink-2);font-size:15px;font-weight:600;text-decoration:none;line-height:1.4}
+.wtoc a::before{content:counter(t);flex:none;width:20px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.wtoc a:hover{background:var(--bg);color:var(--ink)}
+.wbody{display:flex;flex-direction:column;gap:20px;min-width:0}
+.wsec{background:var(--card);border-radius:28px;padding:36px 40px;scroll-margin-top:20px}
+.wsec>*{max-width:72ch}
+.wsec h2{font-size:28px;font-weight:800;letter-spacing:-.035em;line-height:1.3;text-wrap:balance}
+.wsec h3{margin-top:28px;font-size:19px;font-weight:700;letter-spacing:-.025em}
+.wsec p{margin-top:12px;color:var(--ink-2)}
+.wsec .lead{margin-top:14px;font-size:18px;line-height:1.7;color:var(--ink-2)}
+.wsec b{color:var(--ink);font-weight:700}
+.wsec .note{margin-top:20px;font-size:13px;color:var(--ink-3)}
+.wfig{margin:24px 0 0;max-width:none}
+.wfig svg{display:block;width:100%;max-width:640px;height:auto;font-family:inherit}
+.wfig figcaption{margin-top:10px;font-size:14px;color:var(--ink-3)}
+.wfig .n-blue{fill:var(--blue-soft)} .wfig .n-ink{fill:var(--ink)} .wfig .n-soft{fill:var(--bg)}
+.wfig .cm rect{fill:#fff;stroke:var(--line);stroke-width:1.5} .wfig .cm rect.more{fill:none;stroke-dasharray:5 5}
+.wfig text{text-anchor:middle;fill:var(--ink)} .wfig .l{text-anchor:start} .wfig .r{text-anchor:end}
+.wfig .t1{font-size:19px;font-weight:800;letter-spacing:-.02em} .wfig .t2{font-size:14px;fill:var(--ink-2)} .wfig .t2b{font-size:17px;font-weight:700}
+.wfig .t3{font-size:13px;fill:var(--ink-3);font-weight:600} .wfig .w{fill:#fff}
+.wfig .ar{fill:none;stroke:#8B95A1;stroke-width:2;stroke-linecap:round} .wfig .ln{fill:none;stroke:var(--line);stroke-width:2}
+.seats300{display:grid;grid-template-columns:repeat(30,1fr);gap:4px;max-width:520px}
+.seats300 i{aspect-ratio:1;border-radius:50%;background:var(--blue)} .seats300 i.b{background:#FFB27A}
+.legend{display:flex;gap:18px;margin-top:12px;font-size:14px;color:var(--ink-2)}
+.legend span{display:flex;align-items:center;gap:6px} .legend .sq{width:12px;height:12px;border-radius:50%;background:var(--blue)} .legend .sq.b{background:#FFB27A}
+.cards{list-style:none;padding:0;margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;max-width:none}
+.cards li{padding:18px;border-radius:18px;background:var(--bg)}
+.cards b{display:block;font-size:16px}
+.cards span{display:block;margin-top:4px;font-size:14.5px;color:var(--ink-2);line-height:1.6}
+.flow{list-style:none;padding:0;margin-top:22px;counter-reset:f}
+.flow li{counter-increment:f;position:relative;padding:0 0 22px 52px}
+.flow li::before{content:counter(f);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;
+  background:var(--bg);color:var(--ink-2);font-weight:800;font-size:15px}
+.flow li:not(:last-child)::after{content:'';position:absolute;left:16px;top:40px;bottom:4px;width:2px;border-radius:2px;background:var(--line)}
+.flow li.here::before{background:var(--blue);color:#fff}
+.flow li>b{display:block;font-size:17px;line-height:34px}
+.flow li>span{display:block;color:var(--ink-2);font-size:15.5px}
+.flow li.here>b::after{content:'의견 많은 법안은 지금 여기';margin-left:10px;padding:3px 9px;border-radius:99px;background:var(--blue-soft);color:#1B64DA;font-size:12.5px;font-weight:700;vertical-align:2px}
+.flow.mini li{padding-bottom:16px}
+.aside{margin-top:8px;padding:18px 20px;border-radius:18px;background:#FFF6EE}
+.aside p{margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;max-width:none}
+.two>div{padding:18px;border-radius:18px;background:var(--bg)}
+.two p{margin-top:6px;font-size:15px}
+.terms{display:flex;flex-direction:column;gap:14px;max-width:560px}
+.term{display:grid;grid-template-columns:84px 1fr;gap:2px 14px;align-items:center}
+.term .bar{display:block;height:14px;width:calc(var(--n) * 20%);border-radius:99px;
+  background:repeating-linear-gradient(90deg,var(--blue) 0 calc(100% / var(--n) - 3px),transparent 0 calc(100% / var(--n)))}
+.term small{grid-column:2;font-size:13.5px;color:var(--ink-3)}
+.words{display:grid;grid-template-columns:minmax(150px,auto) 1fr;margin-top:16px;max-width:none}
+.words dt,.words dd{padding:14px 0;border-top:1px solid var(--line)}
+.words dt{font-weight:700;padding-right:20px}
+.words dd{margin:0;color:var(--ink-2)}
+.words dt:first-of-type,.words dd:first-of-type{border-top:0}
+.wsrc{padding:0 8px;font-size:13px;color:var(--ink-3)}
+.wsrc a{color:var(--ink-2);font-weight:600}
+@media (max-width:900px){
+  #wiki{grid-template-columns:1fr}
+  .wtoc{position:static}
+  .wtoc ol{display:flex;flex-wrap:wrap;gap:4px}
+  .wtoc a{padding:7px 10px;background:var(--bg);font-size:14px}
+  .wsec{padding:24px 20px;border-radius:24px}
+  .wsec h2{font-size:23px}
+  .wsec .lead{font-size:16.5px}
+  .two{grid-template-columns:1fr}
+  .words{grid-template-columns:1fr}.words dd{padding-top:0;border-top:0}
+  .seats300{gap:3px}
+  .flow li.here>b::after{display:block;width:max-content;margin:0 0 4px}
+}
+
 /* ---------- 보기 전환: 지도로 찾기 | 의견 많은 법안 ---------- */
 .views{display:inline-flex;gap:4px;margin-top:20px;padding:5px;background:var(--card);border-radius:18px;box-shadow:0 6px 20px -14px rgba(25,31,40,.3)}
 .views button{padding:11px 20px;border:0;border-radius:14px;background:none;font:inherit;font-size:16px;font-weight:700;color:var(--ink-3);cursor:pointer;transition:background .2s var(--ease),color .2s}
@@ -283,7 +360,7 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .hot-empty{color:var(--ink-3);padding:12px 0}
 @media (max-width:900px){#issues{grid-template-columns:1fr}#issues .intro{position:static;padding:24px}#issues .intro h2{font-size:24px}#issues .list{padding:8px 20px 20px}}
 @media (max-width:560px){
-  .views{display:flex}.views button{flex:1;padding:11px 8px}
+  .views{display:flex;overflow-x:auto;scrollbar-width:none}.views button{flex:1 0 auto;padding:11px 12px;font-size:15px;white-space:nowrap}
   .rank li{grid-template-columns:28px minmax(0,1fr);padding:16px 0}
   .rank .rk{font-size:18px}
   .rank .rb a{font-size:16.5px}
@@ -306,6 +383,7 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
     <button type="button" role="tab" data-view="map" aria-selected="true" aria-controls="mapview">국회의원</button>
     <button type="button" role="tab" data-view="local" aria-selected="false" aria-controls="mapview">시장·도지사</button>
     <button type="button" role="tab" data-view="issues" aria-selected="false" aria-controls="issues">의견 많은 법안</button>
+    <button type="button" role="tab" data-view="wiki" aria-selected="false" aria-controls="wiki">정치 백과</button>
   </nav>
   <section id="issues" aria-label="의견 많은 법안" hidden>
     <div class="intro">
@@ -319,6 +397,8 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
     </div>
     <div class="list" id="hotlist"></div>
   </section>
+
+  <section id="wiki" aria-label="정치 백과" hidden></section>
 
   <div class="grid" id="mapview">
     <section class="panel map" aria-label="지도">
@@ -890,6 +970,15 @@ function hotHTML(h) {
 }
 
 let hotP = null;
+// 정치 백과: 처음 열 때 wiki.html 조각을 받아 끼운다
+let wikiP = null;
+const loadWiki = () => wikiP ||= fetch('wiki.html', {cache: 'no-cache'}).then(r => r.text()).then(html => {
+  const box = document.getElementById('wiki');
+  box.innerHTML = html;
+  // 국회 300석: 점 하나가 한 명. 지역구 254 · 비례 46
+  const dots = box.querySelector('#seats300');
+  if (dots) dots.innerHTML = Array.from({length: 300}, (_, i) => '<i class="' + (i < 254 ? 'a' : 'b') + '"></i>').join('');
+}).catch(() => { wikiP = null; document.getElementById('wiki').innerHTML = '<p class="hot-empty">백과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>'; });
 const loadHot = () => hotP ||= getJSON('data/hot.json').then(h => {
   HOT = new Map(((h && h.items) || []).map(x => [x[0], x[3]]));
   return h;
@@ -897,11 +986,13 @@ const loadHot = () => hotP ||= getJSON('data/hot.json').then(h => {
 document.querySelector('.views').onclick = e => {
   const b = e.target.closest('button[data-view]');
   if (!b) return;
-  const issues = b.dataset.view === 'issues';
+  const v = b.dataset.view, issues = v === 'issues', wiki = v === 'wiki';
   document.querySelectorAll('.views button').forEach(x => x.setAttribute('aria-selected', x === b));
   document.getElementById('issues').hidden = !issues;
-  document.getElementById('mapview').hidden = issues;
-  if (!issues) setMode(b.dataset.view === 'local' ? 'local' : 'mp');
+  document.getElementById('wiki').hidden = !wiki;
+  document.getElementById('mapview').hidden = issues || wiki;
+  if (wiki) return loadWiki();
+  if (!issues) setMode(v === 'local' ? 'local' : 'mp');
   if (issues) loadHot().then(h => {
     document.getElementById('hotlist').innerHTML = hotHTML(h);
     document.getElementById('hotwhen').textContent = h ? h.at + ' 기준 · 매일 아침 갱신' : '';

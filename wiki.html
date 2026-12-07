@@ -1,0 +1,189 @@
+<!-- 정치 백과: index.html의 '정치 백과' 탭이 처음 열릴 때 불러와 끼운다. 조각 파일이라 <html>·<head>가 없다.
+     원칙: 법 조문으로 확인되는 사실만 쓴다. 평가·전망·정당 비교는 쓰지 않는다. 숫자를 고치면 근거 조문도 함께 확인할 것. -->
+<nav class="wtoc" aria-label="백과 목차">
+  <p class="wtoc-h">목차</p>
+  <ol>
+    <li><a href="#w-power">나라의 힘은 셋으로 나뉜다</a></li>
+    <li><a href="#w-assembly">국회와 국회의원</a></li>
+    <li><a href="#w-law">법이 만들어지는 과정</a></li>
+    <li><a href="#w-committee">위원회와 교섭단체</a></li>
+    <li><a href="#w-budget">나라 살림, 예산</a></li>
+    <li><a href="#w-check">국정감사와 탄핵</a></li>
+    <li><a href="#w-election">선거는 언제, 어떻게</a></li>
+    <li><a href="#w-local">지방자치: 시장·도지사·구청장</a></li>
+    <li><a href="#w-words">자주 보는 말 풀이</a></li>
+  </ol>
+</nav>
+
+<div class="wbody">
+
+<section id="w-power" class="wsec">
+  <h2>나라의 힘은 셋으로 나뉜다</h2>
+  <p class="lead">한 사람이나 한 기관이 모든 힘을 쥐면 마음대로 할 수 있어요. 그래서 헌법은 나라의 힘을 <b>법을 만드는 힘</b>, <b>법대로 나라를 운영하는 힘</b>, <b>법에 따라 판단하는 힘</b>으로 나눠 서로 견제하게 했어요. 이걸 <b>삼권분립</b>이라고 해요.</p>
+  <figure class="wfig">
+    <svg viewBox="0 0 640 330" role="img" aria-labelledby="f-power">
+      <title id="f-power">삼권분립 그림: 국회(입법), 정부(행정), 법원·헌법재판소(사법)가 서로 견제한다</title>
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8B95A1"/></marker></defs>
+      <g class="node"><rect x="230" y="12" width="180" height="84" rx="22" class="n-blue"/><text x="320" y="48" class="t1">국회</text><text x="320" y="74" class="t2">법을 만든다 · 입법</text></g>
+      <g class="node"><rect x="20" y="226" width="200" height="84" rx="22" class="n-ink"/><text x="120" y="262" class="t1 w">정부 (대통령)</text><text x="120" y="288" class="t2 w">법대로 운영한다 · 행정</text></g>
+      <g class="node"><rect x="420" y="226" width="200" height="84" rx="22" class="n-soft"/><text x="520" y="262" class="t1">법원 · 헌법재판소</text><text x="520" y="288" class="t2">법에 따라 판단한다 · 사법</text></g>
+      <path d="M235 92 L150 220" class="ar" marker-end="url(#ah)"/><text x="142" y="150" class="t3" text-anchor="end">예산 심사 · 국정감사</text><text x="142" y="170" class="t3" text-anchor="end">탄핵 소추</text>
+      <path d="M205 222 L285 100" class="ar" marker-end="url(#ah)"/><text x="262" y="196" class="t3">법률안 거부권</text>
+      <path d="M405 92 L490 220" class="ar" marker-end="url(#ah)"/><text x="498" y="150" class="t3">대법원장·헌법재판관</text><text x="498" y="170" class="t3">임명 동의</text>
+      <path d="M425 268 L228 268" class="ar" marker-end="url(#ah)"/><text x="326" y="258" class="t3" text-anchor="middle">위헌·위법 판단</text>
+    </svg>
+    <figcaption>화살표는 "이쪽이 저쪽을 견제한다"는 뜻이에요. 대표적인 것만 그렸어요.</figcaption>
+  </figure>
+</section>
+
+<section id="w-assembly" class="wsec">
+  <h2>국회와 국회의원</h2>
+  <p class="lead">국회의원은 모두 <b>300명</b>이고 임기는 <b>4년</b>이에요. 제22대 국회(2024~2028)는 동네를 대표하는 <b>지역구 254명</b>과, 정당 투표로 뽑는 <b>비례대표 46명</b>으로 이루어져 있어요.</p>
+  <figure class="wfig">
+    <div class="seats300" aria-hidden="true" id="seats300"></div>
+    <p class="legend"><span><i class="sq a"></i>지역구 254명</span><span><i class="sq b"></i>비례대표 46명</span></p>
+    <figcaption>점 하나가 의원 한 명이에요.</figcaption>
+  </figure>
+  <h3>국회의원이 하는 일</h3>
+  <ul class="cards">
+    <li><b>법 만들기</b><span>법률안을 내고(발의), 심사하고, 본회의에서 표결해요.</span></li>
+    <li><b>나라 살림 심사</b><span>정부가 짠 예산을 살펴보고 고쳐서 확정해요.</span></li>
+    <li><b>정부 견제</b><span>국정감사·대정부질문으로 정부가 일을 제대로 하는지 따져요.</span></li>
+    <li><b>임명 동의</b><span>국무총리·대법원장 같은 자리는 국회 동의를 받아야 임명돼요.</span></li>
+  </ul>
+  <p class="note">근거: 헌법 제41조, 공직선거법 제21조(국회의원 정수).</p>
+</section>
+
+<section id="w-law" class="wsec">
+  <h2>법이 만들어지는 과정</h2>
+  <p class="lead">'의견 많은 법안' 탭에 나오는 법안들은 아래 <b>②번</b> 단계에 있어요. 법안 하나가 법이 되려면 여러 관문을 거쳐야 하고, 많은 법안이 중간에 멈추거나 다른 법안에 합쳐져요.</p>
+  <ol class="flow">
+    <li><b>발의</b><span>국회의원 <b>10명 이상</b>이 함께 내거나, 정부가 내요. 처음 이름을 올린 의원이 '대표발의', 함께한 의원이 '공동발의'예요.</span></li>
+    <li class="here"><b>입법예고</b><span>국민 누구나 의견을 낼 수 있게 <b>10일 이상</b> 공개해요. 국회입법예고 사이트에서 의견을 남길 수 있어요.</span></li>
+    <li><b>위원회 심사</b><span>그 분야를 맡은 상임위원회가 자세히 따져 봐요. 여기서 수정되거나, 비슷한 법안 여럿이 하나로 합쳐지기도 해요(대안반영).</span></li>
+    <li><b>법제사법위원회</b><span>다른 법과 부딪치지 않는지, 문장이 정확한지 마지막으로 확인해요(체계·자구 심사).</span></li>
+    <li><b>본회의 표결</b><span>의원 절반 이상이 출석하고, 출석한 의원 절반 이상이 찬성하면 통과(가결)해요. 국회의원 화면의 '표결' 탭은 이 단계의 기록이에요.</span></li>
+    <li><b>정부로 보내고 공포</b><span>대통령이 <b>15일 안에</b> 공포하면 법이 돼요. 따로 정하지 않으면 공포하고 <b>20일 뒤</b>부터 효력이 생겨요.</span></li>
+  </ol>
+  <div class="aside">
+    <b>대통령이 거부하면?</b>
+    <p>대통령은 법안을 국회로 돌려보낼 수 있어요(재의요구, 흔히 '거부권'). 그러면 국회가 다시 표결하는데, 이번엔 출석 의원의 <b>3분의 2 이상</b>이 찬성해야 법이 돼요.</p>
+  </div>
+  <p class="note">근거: 헌법 제49조·제52조·제53조, 국회법 제79조(발의)·제82조의2(입법예고)·제86조(체계·자구 심사).</p>
+</section>
+
+<section id="w-committee" class="wsec">
+  <h2>위원회와 교섭단체</h2>
+  <p class="lead">국회는 300명이 모든 법안을 한꺼번에 볼 수 없어서 <b>분야별 상임위원회</b>로 나눠 일해요. 보건복지위원회, 국토교통위원회처럼요. 국회의원 화면의 '위원회'가 그 의원이 속한 곳이에요.</p>
+  <figure class="wfig">
+    <svg viewBox="0 0 640 210" role="img" aria-labelledby="f-cmit">
+      <title id="f-cmit">본회의 아래 분야별 상임위원회가 있고, 법안은 상임위원회를 거쳐 본회의로 올라간다</title>
+      <rect x="220" y="10" width="200" height="56" rx="18" class="n-blue"/><text x="320" y="44" class="t1">본회의 (300명)</text>
+      <g class="cm">
+        <rect x="10" y="130" width="140" height="64" rx="16"/><text x="80" y="160" class="t2b">보건복지</text><text x="80" y="181" class="t3" text-anchor="middle">위원회</text>
+        <rect x="170" y="130" width="140" height="64" rx="16"/><text x="240" y="160" class="t2b">국토교통</text><text x="240" y="181" class="t3" text-anchor="middle">위원회</text>
+        <rect x="330" y="130" width="140" height="64" rx="16"/><text x="400" y="160" class="t2b">법제사법</text><text x="400" y="181" class="t3" text-anchor="middle">위원회</text>
+        <rect x="490" y="130" width="140" height="64" rx="16" class="more"/><text x="560" y="167" class="t3" text-anchor="middle">그 밖의 분야들…</text>
+      </g>
+      <path d="M80 126 L270 70 M240 126 L300 70 M400 126 L340 70 M560 126 L370 70" class="ln"/>
+    </svg>
+  </figure>
+  <p><b>교섭단체</b>는 국회 운영을 의논하는 대표 모임이에요. 의원 <b>20명 이상</b>인 정당(또는 모임)이 될 수 있고, 회의 일정이나 위원장 배분을 협상해요.</p>
+  <p class="note">근거: 국회법 제33조(교섭단체)·제37조(상임위원회).</p>
+</section>
+
+<section id="w-budget" class="wsec">
+  <h2>나라 살림, 예산</h2>
+  <p class="lead">내년에 나라가 돈을 어디에 얼마나 쓸지는 <b>정부가 짜고, 국회가 확정</b>해요.</p>
+  <ol class="flow mini">
+    <li><b>정부가 예산안 제출</b><span>새해 시작 120일 전, 곧 <b>9월 2일</b>까지</span></li>
+    <li><b>국회 심사</b><span>상임위원회 → 예산결산특별위원회에서 늘리거나 줄여요. 단, 국회가 정부 동의 없이 금액을 늘리거나 새 항목을 만들 수는 없어요.</span></li>
+    <li><b>본회의 확정</b><span>새해 시작 30일 전, 곧 <b>12월 2일</b>까지 의결해야 해요.</span></li>
+  </ol>
+  <p class="note">근거: 헌법 제54조·제57조, 국가재정법 제33조.</p>
+</section>
+
+<section id="w-check" class="wsec">
+  <h2>국정감사와 탄핵</h2>
+  <h3>국정감사 · 국정조사</h3>
+  <p><b>국정감사</b>는 매년 한 번, 30일 이내 기간 동안 상임위원회별로 정부 기관이 일을 제대로 했는지 살펴보는 거예요. <b>국정조사</b>는 특정한 사건이 있을 때 따로 정해서 조사해요.</p>
+  <h3>탄핵</h3>
+  <p>대통령이나 장관, 판사 같은 높은 공무원이 헌법이나 법을 크게 어기면 국회가 <b>탄핵을 소추</b>할 수 있어요. 결정은 <b>헌법재판소</b>가 해요.</p>
+  <figure class="wfig">
+    <svg viewBox="0 0 640 150" role="img" aria-labelledby="f-imp">
+      <title id="f-imp">탄핵 절차: 국회 소추 의결 후 헌법재판소 재판관 9명 중 6명 이상이 찬성하면 파면</title>
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8B95A1"/></marker></defs>
+      <rect x="10" y="20" width="250" height="110" rx="20" class="n-blue"/>
+      <text x="135" y="56" class="t1">① 국회 소추</text><text x="135" y="84" class="t2">대통령: 재적 3분의 2 이상 찬성</text><text x="135" y="106" class="t2">그 밖의 공무원: 재적 과반 찬성</text>
+      <path d="M268 75 L362 75" class="ar" marker-end="url(#ah2)"/>
+      <rect x="370" y="20" width="260" height="110" rx="20" class="n-ink"/>
+      <text x="500" y="56" class="t1 w">② 헌법재판소 심판</text><text x="500" y="84" class="t2 w">재판관 9명 중 6명 이상 찬성 →</text><text x="500" y="106" class="t2 w">파면 (그 전까지는 권한 정지)</text>
+    </svg>
+  </figure>
+  <p class="note">근거: 헌법 제61조·제65조·제113조, 국정감사 및 조사에 관한 법률 제2조.</p>
+</section>
+
+<section id="w-election" class="wsec">
+  <h2>선거는 언제, 어떻게</h2>
+  <p class="lead">우리나라에서는 <b>만 18세</b>부터 투표할 수 있어요. 큰 선거는 세 가지예요.</p>
+  <figure class="wfig">
+    <div class="terms">
+      <div class="term"><b>대통령</b><span class="bar" style="--n:5"></span><small>5년 · 한 번만 할 수 있어요</small></div>
+      <div class="term"><b>국회의원</b><span class="bar" style="--n:4"></span><small>4년 · 다음 선거 2028년 4월</small></div>
+      <div class="term"><b>지방선거</b><span class="bar" style="--n:4"></span><small>4년 · 시장·도지사·구청장·지방의원 · 다음 2030년 6월</small></div>
+    </div>
+    <figcaption>막대 길이가 임기예요(한 칸 = 1년).</figcaption>
+  </figure>
+  <h3>국회의원 선거는 표를 두 장 받아요</h3>
+  <div class="two">
+    <div><b>① 사람에게 한 표 · 지역구</b><p>우리 동네 후보 중 한 명을 뽑아요. 가장 많이 얻은 한 사람이 당선돼요.</p></div>
+    <div><b>② 정당에게 한 표 · 비례대표</b><p>좋아하는 정당을 골라요. 정당이 얻은 표의 비율에 따라 비례대표 의석을 나눠요. 지역구 의석과 연동해 계산하는 '준연동형' 방식이에요.</p></div>
+  </div>
+  <p class="note">근거: 헌법 제41조·제42조·제70조, 공직선거법 제15조(선거권)·제34조(선거일)·제189조(비례대표 배분), 지방자치법 제108조.</p>
+</section>
+
+<section id="w-local" class="wsec">
+  <h2>지방자치: 시장·도지사·구청장</h2>
+  <p class="lead">동네 살림은 그 지역 주민이 뽑은 사람들이 맡아요. 이걸 <b>지방자치</b>라고 해요. 층이 둘이에요.</p>
+  <figure class="wfig">
+    <svg viewBox="0 0 640 250" role="img" aria-labelledby="f-local">
+      <title id="f-local">지방자치 두 층: 광역(특별시·광역시·도)과 그 안의 기초(시·군·구)</title>
+      <rect x="10" y="10" width="620" height="230" rx="24" class="n-soft"/>
+      <text x="36" y="46" class="t1 l">광역자치단체</text><text x="36" y="72" class="t2 l">특별시 · 광역시 · 도 · 특별자치시 · 특별자치도</text>
+      <text x="604" y="46" class="t2b r">대표: 시장 · 도지사</text>
+      <g class="cm">
+        <rect x="36" y="100" width="176" height="116" rx="18"/><text x="124" y="140" class="t2b">시</text><text x="124" y="166" class="t3" text-anchor="middle">시장</text>
+        <rect x="232" y="100" width="176" height="116" rx="18"/><text x="320" y="140" class="t2b">군</text><text x="320" y="166" class="t3" text-anchor="middle">군수</text>
+        <rect x="428" y="100" width="176" height="116" rx="18"/><text x="516" y="140" class="t2b">자치구</text><text x="516" y="166" class="t3" text-anchor="middle">구청장</text>
+      </g>
+      <text x="320" y="200" class="t3" text-anchor="middle">기초자치단체 — 주민이 직접 뽑아요</text>
+    </svg>
+    <figcaption>예: 경기도(광역) 안에 수원시(기초)가 있어요. 경기도지사와 수원시장을 따로 뽑아요.</figcaption>
+  </figure>
+  <ul class="cards">
+    <li><b>임기 4년, 최대 3번 연속</b><span>시장·도지사·구청장은 같은 자리를 세 번까지만 이어서 할 수 있어요.</span></li>
+    <li><b>지방의회</b><span>지역의 국회 같은 곳이에요. 조례(지역의 규칙)와 예산을 정해요.</span></li>
+    <li><b>수원시 권선구 같은 '구'는?</b><span>큰 시 안의 구(일반구)는 구청장을 뽑지 않고 시장이 임명해요. 서울 종로구 같은 '자치구'만 구청장을 뽑아요.</span></li>
+    <li><b>세종·제주는?</b><span>세종특별자치시와 제주특별자치도에는 기초자치단체가 없어서 시장·도지사만 뽑아요.</span></li>
+  </ul>
+  <p class="note">근거: 지방자치법 제2조·제37조·제108조, 제주특별자치도 설치 및 국제자유도시 조성을 위한 특별법.</p>
+</section>
+
+<section id="w-words" class="wsec">
+  <h2>자주 보는 말 풀이</h2>
+  <dl class="words">
+    <dt>대표발의 · 공동발의</dt><dd>법안을 앞장서 낸 의원이 대표발의, 이름을 함께 올린 의원이 공동발의예요.</dd>
+    <dt>원안가결 · 수정가결</dt><dd>낸 그대로 통과하면 원안가결, 고쳐서 통과하면 수정가결이에요.</dd>
+    <dt>대안반영폐기</dt><dd>비슷한 법안 여럿을 위원회가 하나로 합친 '대안'에 내용이 들어가면서, 원래 법안은 닫혀요. 내용이 사라진 게 아니에요.</dd>
+    <dt>임기만료폐기</dt><dd>국회 임기(4년)가 끝날 때까지 처리되지 못한 법안은 자동으로 닫혀요.</dd>
+    <dt>재적 · 재석 · 출석</dt><dd>재적은 현재 의원 전체 수, 재석·출석은 그 자리에 있는 의원 수예요.</dd>
+    <dt>무제한토론 (필리버스터)</dt><dd>본회의에서 법안 처리를 늦추려고 시간 제한 없이 발언하는 것이에요. 재적 5분의 3 이상이 찬성하면 끝낼 수 있어요.</dd>
+    <dt>신속처리안건 (패스트트랙)</dt><dd>재적 5분의 3 이상 찬성으로 지정하면, 위원회가 정해진 기간 안에 처리하지 않아도 다음 단계로 넘어가요.</dd>
+    <dt>재의요구 (거부권)</dt><dd>대통령이 국회를 통과한 법안을 다시 의결해 달라고 돌려보내는 것이에요.</dd>
+    <dt>교섭단체</dt><dd>의원 20명 이상이 모인 정당·모임. 국회 운영을 협상하는 단위예요.</dd>
+  </dl>
+  <p class="note">근거: 국회법 제33조·제85조의2(신속처리)·제106조의2(무제한토론), 헌법 제53조.</p>
+</section>
+
+<p class="wsrc">이 백과는 대한민국헌법·국회법·공직선거법·지방자치법 조문을 바탕으로 쉽게 풀어 쓴 것이에요(2026년 12월 기준). 법이 바뀌면 내용도 달라질 수 있으니, 정확한 내용은 <a href="https://www.law.go.kr" target="_blank" rel="noopener">국가법령정보센터</a>에서 확인하세요.</p>
+</div>
