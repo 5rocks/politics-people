@@ -350,6 +350,8 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 /* 비례대표: 지도 자리에 정당별 얼굴판 */
 #prwrap{flex:1;min-height:0;margin-top:10px;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 8px 0}
 #prwrap[hidden],#mapwrap[hidden]{display:none}
+.cover a.towiki{display:inline-block;margin-top:8px;color:var(--blue);font-weight:700;text-decoration:none}
+.cover a.towiki:hover{text-decoration:underline}
 .prnote{color:var(--ink-2);font-size:15px;line-height:1.65;max-width:68ch}
 .prnote b{color:var(--ink)}
 .prg{margin-top:22px}
@@ -1085,6 +1087,14 @@ const loadHot = () => hotP ||= getJSON('data/hot.json').then(h => {
   HOT = new Map(h && h.all ? Object.entries(h.all) : ((h && h.items) || []).map(x => [x[0], x[3]]));
   return h;
 });
+// 정치 백과의 한 항목으로 바로 가기: <a class="towiki" href="#w-…">
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.towiki');
+  if (!a) return;
+  e.preventDefault();
+  showView('wiki');
+  loadWiki().then(() => { const t = document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView(); });   // 탭이 바뀌는 순간이라 부드럽게 굴리지 않고 바로
+});
 // 그 보기로 바꾼다 (다른 보기에서 의원을 눌렀을 때)
 const showView = v => {
   const b = document.querySelector('.views [data-view="' + v + '"]');
@@ -1139,7 +1149,8 @@ function drawPRCover() {
       '<div class="bar">' + sorted.map(pc => '<span style="flex:' + pc[1] + ';background:' + color(pc[0]) + '"></span>').join('') + '</div>' +
       '<dl>' + sorted.map(pc => '<dt><i style="background:' + color(pc[0]) + '"></i>' + esc(pc[0]) + '</dt><dd class="num">' + pc[1] + '</dd>').join('') + '</dl>' +
       '<p>왼쪽에서 의원을 누르면 그 의원의 표결·발의 법안이 여기에 나옵니다.<br>' +
-      '총선 투표용지 두 장 중 <b>정당 투표</b>로 뽑혀요. 정당 득표 3% 이상이거나 지역구 5석 이상인 정당만 의석을 받아요.</p>' +
+      '총선 투표용지 두 장 중 <b>정당 투표</b>로 뽑혀요. 정당 득표 3% 이상이거나 지역구 5석 이상인 정당만 의석을 받아요.<br>' +
+      '<a class="towiki" href="#w-pr">비례대표가 뭔지 정치 백과에서 자세히 보기 →</a></p>' +
     '</div>';
   markPR();
 }

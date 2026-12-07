@@ -27,7 +27,7 @@ try { new Function(js); } catch (e) { console.error('  실패: 스크립트 전�
 console.log();
 const box = {innerHTML: '', scrollIntoView() {},
              querySelector: () => ({addEventListener() {}}), querySelectorAll: () => []};
-const doc = {getElementById: () => box, querySelectorAll: () => [], querySelector: () => ({})};
+const doc = {getElementById: () => box, querySelectorAll: () => [], querySelector: () => ({}), addEventListener: () => {}};
 const svgStub = {classList: {add() {}, remove() {}}};
 
 const PIC = 'https://www.assembly.go.kr/static/portal/img/openassm/AAA.jpg';
