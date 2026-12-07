@@ -364,7 +364,16 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .rank .rb{min-width:0}
 .rank .rb a{display:block;color:var(--ink);font-size:18px;font-weight:700;line-height:1.4;text-decoration:none;letter-spacing:-.025em}
 .rank .rb a:hover{color:var(--blue)}
-.rank .rm{display:block;margin-top:2px;font-size:14px;color:var(--ink-3)}
+.rank .rm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px;font-size:14px;color:var(--ink-3)}
+.rank .rmx+.rmx::before{content:"·";margin-right:8px}
+.mp{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 9px;border:0;border-radius:99px;background:var(--bg);
+  font:inherit;font-size:14px;font-weight:700;color:var(--ink)}
+.mp i{width:8px;height:8px;border-radius:50%}
+.mp small{font-size:12.5px;font-weight:500;color:var(--ink-3)}
+.mp small:empty{display:none}
+button.mp{cursor:pointer;transition:background .15s}
+button.mp:hover{background:#E5E8EB}
+button.mp::after{content:"지도";margin-left:2px;padding:1px 6px;border-radius:6px;background:#fff;font-size:11.5px;font-weight:700;color:var(--blue)}
 .rank .rv{display:flex;align-items:center;gap:10px;margin-top:10px}
 .rank .track{flex:1;max-width:360px;height:8px;border-radius:99px;background:var(--bg);overflow:hidden}
 .rank .track i{display:block;height:100%;border-radius:inherit;background:var(--blue)}
@@ -410,7 +419,7 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
       <ol class="steps" aria-label="법안이 법이 되기까지">
         <li>발의</li><li aria-current="step">입법예고<small>지금 여기</small></li><li>위원회 심사</li><li>본회의 표결</li><li>공포</li>
       </ol>
-      <p class="stepnote">그래서 이 법안들은 <b>아직 표결 전</b>이에요. 국회의원 화면의 <b>표결</b> 탭에는 본회의 표결을 마친 법안만 나오고, 이 법안들은 발의한 의원의 <b>대표발의·공동발의</b> 탭에서 볼 수 있어요.</p>
+      <p class="stepnote">그래서 이 법안들은 <b>아직 표결 전</b>이에요. 국회의원 화면의 <b>표결</b> 탭에는 본회의 표결을 마친 법안만 나오고, 이 법안들은 의원 이름을 누르면 나오는 <b>발의 법안</b> 탭의 <b>입법예고</b> 칸에서 볼 수 있어요.</p>
       <p class="when" id="hotwhen">불러오는 중…</p>
     </div>
     <div class="list" id="hotlist"></div>
@@ -991,14 +1000,28 @@ const splitBill = n => { const m = n.match(/^(.*?)\s*\(([^()]*)\)\s*$/); return 
 const palUrl = id => 'https://pal.assembly.go.kr/napal/lgsltpa/lgsltpaOngoing/view.do?lgsltPaId=' + encodeURIComponent(id);
 const ARROW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
 // 막대 길이 = 1위 대비 의견 수
-function hotHTML(h) {
+// 대표발의 의원: '복기왕ㆍ정동만의원 등 41인' → 이름마다 칩. 지역구 의원이면 누르면 지도로, 아니면(비례대표) 이름만
+// 동명이인이 있으면 누구인지 모르니 이름만 둔다
+function sponsorsHTML(who, people) {
+  const m = who.match(/^(.+?)의원(?:\s*등\s*(\d+)인)?/);
+  if (!m) return esc(who);   // 정부 · 위원장 제안 등
+  const chips = m[1].split(/[ㆍ·,]\s*/).map(name => {
+    const same = people.filter(p => p.name === name);
+    return same.length === 1
+      ? '<button type="button" class="mp" data-mp="' + esc(name) + '"><i style="background:' + color(same[0].party) + '"></i>' +
+        esc(name) + '<small>' + esc(same[0].party) + ' · ' + esc(same[0].district) + '</small></button>'
+      : '<span class="mp">' + esc(name) + '<small>' + (same.length ? '' : '비례대표') + '</small></span>';
+  }).join('');
+  return chips + '<span class="rmx">대표발의' + (m[2] ? ' · 함께 ' + m[2] + '인' : '') + '</span>';
+}
+function hotHTML(h, people = allMembers) {
   if (!h || !h.items.length) return '<p class="hot-empty">지금은 모아 둔 자료가 없어요.</p>';
   const top = h.items[0][3];
   return '<ol class="rank">' + h.items.map(([id, name, cmit, cnt], i) => {
     const [title, who] = splitBill(name);
     return '<li><span class="rk num">' + (i + 1) + '</span>' +
       '<div class="rb"><a href="' + esc(palUrl(id)) + '" target="_blank" rel="noopener">' + esc(title) + '</a>' +
-      '<span class="rm">' + esc(who) + (who && cmit ? ' · ' : '') + esc(cmit) + '</span>' +
+      '<span class="rm">' + sponsorsHTML(who, people) + (cmit ? '<span class="rmx">' + esc(cmit) + '</span>' : '') + '</span>' +
       '<span class="rv"><span class="track"><i style="width:' + Math.max(4, cnt / top * 100).toFixed(1) + '%"></i></span>' +
       '<b class="num">' + cnt.toLocaleString('ko-KR') + '</b><small>의견</small></span></div>' +
       '<a class="go" href="' + esc(palUrl(id)) + '" target="_blank" rel="noopener" aria-label="' + esc(title) + ' 의견 내기">의견 내기' + ARROW + '</a></li>';
@@ -1020,6 +1043,17 @@ const loadHot = () => hotP ||= getJSON('data/hot.json').then(h => {
   HOT = new Map(h && h.all ? Object.entries(h.all) : ((h && h.items) || []).map(x => [x[0], x[3]]));
   return h;
 });
+// 의견 많은 법안의 의원 이름 → 국회의원 지도로 넘어가 그 의원을 연다
+document.getElementById('hotlist').onclick = e => {
+  const b = e.target.closest('button[data-mp]');
+  const m = b && allMembers.find(x => x.name === b.dataset.mp);
+  if (!m) return;
+  const k = key(m.code, m.sgg[0]);
+  document.querySelector('.views [data-view="map"]').click();
+  select(k, Math.max(0, (byArea[k] || []).findIndex(x => x.name === m.name)));
+  zoomTo(k);
+  document.getElementById('mapview').scrollIntoView({behavior: 'smooth', block: 'start'});
+};
 document.querySelector('.views').onclick = e => {
   const b = e.target.closest('button[data-view]');
   if (!b) return;
