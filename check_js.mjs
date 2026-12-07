@@ -27,7 +27,7 @@ try { new Function(js); } catch (e) { console.error('  실패: 스크립트 전�
 console.log();
 const box = {innerHTML: '', scrollIntoView() {},
              querySelector: () => ({addEventListener() {}}), querySelectorAll: () => []};
-const doc = {getElementById: () => box, querySelectorAll: () => []};
+const doc = {getElementById: () => box, querySelectorAll: () => [], querySelector: () => ({})};
 const svgStub = {classList: {add() {}, remove() {}}};
 
 const PIC = 'https://www.assembly.go.kr/static/portal/img/openassm/AAA.jpg';
@@ -143,7 +143,7 @@ console.log('전국 현황 복귀: 정상');
   console.log('뉴스: 포털 링크만');
   // 의견 많은 법안: 의견 수 천 단위 쉼표 · 이스케이프 · 국회입법예고 링크 · 자료 없음
   h = hotHTML({at: '2026-12-08', items: [['PRC_A1', '<가>법 (홍길동의원 등 10인)', '보건복지위원회', 2451]]});
-  check(h.includes('의견 2,451건') && h.includes('&lt;가&gt;법') && h.includes('lgsltPaId=PRC_A1') && h.includes('2026-12-08 기준'), '의견 많은 법안 목록');
+  check(h.includes('2,451') && h.includes('&lt;가&gt;법') && h.includes('홍길동의원 등 10인 · 보건복지위원회') && h.includes('lgsltPaId=PRC_A1') && h.includes('2026-12-08 기준'), '의견 많은 법안 목록');
   check(hotHTML(null).includes('자료가 없어요'), '의견 많은 법안 없음');
   console.log('의견 많은 법안: 의견 수 · 이스케이프 · 링크 · 없음');
 }
