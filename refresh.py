@@ -133,7 +133,7 @@ def collect_activity(key):
 
     data/votes.json        {"bills": [[의안ID, 이름, 표결일, 결과], ...최신순], "by": {의원코드: "YNAX-..."}}
                            by의 n번째 글자가 bills[n]에 대한 그 의원의 표. 299명 x 2천 건이라 한 글자로 줄인다.
-    data/cosponsor/코드.json [[의안ID, 이름, 발의일, 처리결과], ...최신순]  — 의원을 눌렀을 때만 받는다.
+    data/cosponsor/코드.json, data/bills/코드.json — write_bills 참고. 의원을 눌렀을 때만 받는다.
     """
     voted = sorted(api(key, 'ncocpgfiaoituanbr', AGE=22), key=lambda r: (r['PROC_DT'] or '', r['BILL_NO']), reverse=True)
     print(f'본회의 표결 안건 {len(voted)}건 — 안건별 표결 받는 중...')
@@ -157,14 +157,32 @@ def collect_activity(key):
 
     bills = api(key, 'nzmimeepazxkubdpn', AGE=22)
     print(f'22대 의원 발의 법안 {len(bills)}건')
+    write_bills(bills)
+
+
+def stage_of(b):
+    """법안이 지금 어느 단계인지 한 글자로. 입법예고 중인지는 hot.json(매일)으로 화면에서 따로 덮는다.
+    R 접수(위원회 회부 전) · C 위원회 심사 · L 법사위·본회의 앞 · D 처리 끝(가결·폐기·대안반영·철회…)"""
+    if b.get('PROC_RESULT'):
+        return 'D'
+    if b.get('LAW_SUBMIT_DT') or b.get('CMT_PROC_DT'):
+        return 'L'
+    if b.get('COMMITTEE_DT'):
+        return 'C'
+    return 'R'
+
+
+def write_bills(bills):
+    """data/bills/코드.json(대표발의) · data/cosponsor/코드.json(공동발의)
+    [[의안ID, 이름, 발의일, 처리결과, 소관위, 단계], ...최신순]"""
     co, rep = {}, {}
     for b in sorted(bills, key=lambda r: (r['PROPOSE_DT'] or '', r['BILL_NO']), reverse=True):
+        row = [b['BILL_ID'], b['BILL_NAME'], b['PROPOSE_DT'], b['PROC_RESULT'], b.get('COMMITTEE') or '', stage_of(b)]
         # 대표발의(공동 대표면 'A,B'). 공개 사이트에서 키를 브라우저에 두지 않으려고 미리 만든다
         for cd in filter(None, (b.get('RST_MONA_CD') or '').split(',')):
-            rep.setdefault(cd.strip(), []).append(
-                [b['BILL_ID'], b['BILL_NAME'], b['PROPOSE_DT'], b['PROC_RESULT'], b.get('COMMITTEE') or ''])
+            rep.setdefault(cd.strip(), []).append(row)
         for cd in filter(None, (b.get('PUBL_MONA_CD') or '').split(',')):
-            co.setdefault(cd.strip(), []).append([b['BILL_ID'], b['BILL_NAME'], b['PROPOSE_DT'], b['PROC_RESULT']])
+            co.setdefault(cd.strip(), []).append(row)
     COSPONSOR.mkdir(exist_ok=True)
     for cd, rows in co.items():
         (COSPONSOR / f'{cd}.json').write_text(json.dumps(rows, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
@@ -382,6 +400,8 @@ def main():
         return collect_photos(fetch(key))
     if '--activity' in sys.argv:
         return collect_activity(key)
+    if '--bills' in sys.argv:   # 발의 법안만 다시 (표결 수천 건은 건너뜀)
+        return write_bills(api(key, 'nzmimeepazxkubdpn', AGE=22))
     if '--nec' in sys.argv:
         return collect_nec()
 

@@ -174,6 +174,24 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .vtabs button:hover{background:#E5E8EB}
 .vtabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 .vtabs i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+/* 발의 법안: 대표·공동 전환 + 단계 줄 (발의 → 입법예고 → 위원회 → 본회의 → 통과) */
+.seg{flex:none;display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--bg)}
+.seg button{flex:1;padding:7px 8px;border:0;border-radius:9px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.stages{flex:none;display:grid;grid-template-columns:repeat(5,1fr);margin:12px 0 2px;padding:0;list-style:none}
+.tabpanel .stages li{position:relative;padding:0;border:0}
+.stages li+li::before{content:"";position:absolute;top:21px;right:50%;width:100%;height:2px;background:#E5E8EB}
+.stages button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:6px 0;border:0;
+  background:none;font:inherit;cursor:pointer}
+.stages b{min-width:40px;padding:4px 8px;border-radius:99px;background:var(--bg);font-size:14px;color:var(--ink);box-shadow:0 0 0 3px #fff}
+.stages span{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.stages .gP b{background:#FFF1E6;color:#C2410C} .stages .gY b{background:var(--blue-soft);color:#1B64DA}
+.stages button:hover:not(:disabled) b{filter:brightness(.95)}
+.stages button[aria-pressed=true] b{background:var(--ink);color:#fff}
+.stages button[aria-pressed=true] span{color:var(--ink)}
+.stages button:disabled{cursor:default;opacity:.45}
+.sum .stx{float:right;padding:2px 8px;border:0;border-radius:7px;background:var(--bg);font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-3);cursor:pointer}
+.sum .stx[aria-pressed=true]{background:var(--ink);color:#fff}
 .vote{padding:2px 8px;border-radius:7px;font-size:12.5px;font-weight:700;color:#fff}
 .vote.vA{color:var(--ink)} .vote.vX{color:var(--ink-2)}
 .empty{color:var(--ink-2)}
@@ -491,9 +509,9 @@ function loadAll(m) {
   necP.then(N => { a.nec = N && N[m.cd]; }).then(done);
   votesP ||= getJSON('data/votes.json');
   votesP.then(V => { a.votes = V && {bills: V.bills, code: V.by[m.cd] || '', at: V.at}; }).then(done);
-  // [의안ID, 이름, 발의일, 처리결과, 소관위] → billsHTML이 읽는 꼴로
+  // [의안ID, 이름, 발의일, 처리결과, 소관위, 단계] → billsHTML이 읽는 꼴로
   const rows = list => (list || []).map(r => ({BILL_ID: r[0], BILL_NAME: r[1], PROPOSE_DT: r[2], PROC_RESULT: r[3],
-    COMMITTEE: r[4], DETAIL_LINK: 'https://likms.assembly.go.kr/bill/billDetail.do?billId=' + r[0]}));
+    COMMITTEE: r[4], STAGE: r[5], DETAIL_LINK: 'https://likms.assembly.go.kr/bill/billDetail.do?billId=' + r[0]}));
   getJSON('data/bills/' + encodeURIComponent(m.cd) + '.json').then(b => { a.bills = rows(b); }).then(done);
   getJSON('data/cosponsor/' + encodeURIComponent(m.cd) + '.json').then(co => { a.co = rows(co); }).then(done);
 }
@@ -675,10 +693,9 @@ function tabsHTML(m) {
   const a = actOf.get(m) || {};
   const n = {
     votes: a.votes && a.votes.code.replace(/-/g, '').length,
-    bills: a.bills && a.bills.length,
-    co: a.co && a.co.length,
+    bills: a.bills && a.co && a.bills.length + a.co.length,
   };
-  return [['info', '정보'], ['votes', '표결'], ['bills', '대표발의'], ['co', '공동발의'], ['news', '뉴스']].map(([id, label]) =>
+  return [['info', '정보'], ['votes', '표결'], ['bills', '발의 법안'], ['news', '뉴스']].map(([id, label]) =>
     '<button type="button" role="tab" data-tab="' + id + '" aria-selected="' + (sel.tab === id) + '">' + label +
     (n[id] != null ? ' <small class="num">' + n[id] + '</small>' : '') + '</button>').join('');
 }
@@ -694,12 +711,13 @@ function panelHTML(m) {
       votesHTML(a.votes.bills, a.votes.code, sel.only, sel.page, sel.q, noticeOf(a));
   }
   if (sel.tab === 'bills') {
-    if (a.bills === undefined) return wait;
-    return billsHTML(a.bills || [], (a.bills || []).length, sel.page, sel.q);
-  }
-  if (sel.tab === 'co') {
-    if (a.co === undefined) return wait;
-    return billsHTML(a.co || [], (a.co || []).length, sel.page, sel.q);
+    if (a.bills === undefined || a.co === undefined) return wait;
+    const who = sel.who || ((a.bills || []).length || !(a.co || []).length ? 'rep' : 'co');
+    return '<div class="seg" role="group" aria-label="대표발의·공동발의">' +
+      [['rep', '대표발의', a.bills], ['co', '공동발의', a.co]].map(([id, label, r]) =>
+        '<button type="button" data-who="' + id + '" aria-pressed="' + (who === id) + '">' + label +
+        ' <b class="num">' + (r || []).length + '</b></button>').join('') + '</div>' +
+      billsHTML((who === 'rep' ? a.bills : a.co) || [], sel.page, sel.q, sel.stage);
   }
   if (sel.tab === 'news') return newsHTML(m.name);
   const n = a.nec;   // 선관위 당선인 정보 (refresh.py --nec)
@@ -751,20 +769,37 @@ let HOT = new Map();
 // 이 의원이 대표·공동발의한 법안 중 지금 입법예고 중인 것, 의견 많은 순 → [[법안, '대표발의'|'공동발의'], ...]
 const noticeOf = a => [...(a.bills || []).map(r => [r, '대표발의']), ...(a.co || []).map(r => [r, '공동발의'])]
   .filter(([r]) => HOT.has(r.BILL_ID)).sort((x, y) => HOT.get(y[0].BILL_ID) - HOT.get(x[0].BILL_ID));
-const billState = r => {
-  if (HOT.has(r.BILL_ID)) return ['입법예고 중 · 의견 ' + HOT.get(r.BILL_ID).toLocaleString('ko-KR') + '건', 'hot'];
-  const s = r.PROC_RESULT || '';
-  if (!s) return ['심사 중', 'wait'];
-  if (/가결/.test(s)) return [s, 'pass'];
-  return [s, 'end'];   // 대안반영폐기 · 임기만료폐기 · 철회 · 부결 …
+// 법안이 지금 어느 단계인지. refresh.py stage_of가 R·C·L·D를 주고, 입법예고 중인지는 HOT으로 덮는다
+// R 발의(접수) → P 입법예고 → C 위원회 심사 → L 본회의 앞(법사위 포함) → Y 통과 / E 멈춤(대안반영·폐기·철회…)
+const STEPS = [['R', '발의'], ['P', '입법예고'], ['C', '위원회'], ['L', '본회의'], ['Y', '통과']];
+const stageOf = r => {
+  if (HOT.has(r.BILL_ID)) return 'P';
+  if (r.PROC_RESULT) return /가결/.test(r.PROC_RESULT) ? 'Y' : 'E';
+  return r.STAGE === 'R' || r.STAGE === 'L' ? r.STAGE : 'C';
 };
-function billsHTML(rows, total, page, q = '') {
+const billState = r => {
+  const g = stageOf(r);
+  if (g === 'P') return ['입법예고 중 · 의견 ' + HOT.get(r.BILL_ID).toLocaleString('ko-KR') + '건', 'hot'];
+  if (g === 'Y') return [r.PROC_RESULT, 'pass'];
+  if (g === 'E') return [r.PROC_RESULT, 'end'];   // 대안반영폐기 · 임기만료폐기 · 철회 · 부결 …
+  return [{R: '위원회 회부 전', C: '위원회 심사 중', L: '본회의 앞'}[g], 'wait'];
+};
+// 단계 칸을 누르면 그 단계 법안만. 다시 누르면 전체로
+function billsHTML(rows, page, q = '', stage = '') {
   if (!rows.length) return '<p class="muted">22대 국회에서는 아직 없어요.</p>';
-  const passed = rows.filter(r => billState(r)[1] === 'pass').length;
-  const list = findIn(rows, r => r.BILL_NAME, q);
-  return '<div id="plist"><p class="sum">' + (q
+  const n = {R: 0, P: 0, C: 0, L: 0, Y: 0, E: 0};
+  for (const r of rows) n[stageOf(r)]++;
+  const list = findIn(stage ? rows.filter(r => stageOf(r) === stage) : rows, r => r.BILL_NAME, q);
+  const label = stage === 'E' ? '멈추거나 다른 법안에 합쳐진' : stage && STEPS.find(x => x[0] === stage)[1] + ' 단계';
+  return '<ol class="stages" aria-label="단계별로 보기">' + STEPS.map(([k, l]) =>
+      '<li class="g' + k + '"><button type="button" data-s="' + (stage === k ? '' : k) + '" aria-pressed="' + (stage === k) + '"' +
+      (n[k] ? '' : ' disabled') + '><b class="num">' + n[k] + '</b><span>' + l + '</span></button></li>').join('') + '</ol>' +
+    '<div id="plist"><p class="sum">' + (q
       ? '‘' + esc(q) + '’ 검색 <b class="num">' + list.length + '</b>건'
-      : '모두 <b class="num">' + total + '</b>건 · 그중 <b class="num">' + passed + '</b>건 통과') + '</p>' +
+      : stage ? label + ' 법안 <b class="num">' + list.length + '</b>건'
+      : '모두 <b class="num">' + rows.length + '</b>건 · 단계를 누르면 그것만 보여요') +
+      (n.E ? '<button type="button" class="stx" data-s="' + (stage === 'E' ? '' : 'E') + '" aria-pressed="' + (stage === 'E') +
+        '">멈춤·합쳐짐 <b class="num">' + n.E + '</b></button>' : '') + '</p>' +
     (q && !list.length ? noHit(q) : '') +
     '<ol>' + pageOf(list, page).map(r => {
       const [label, cls] = billState(r);
@@ -829,8 +864,10 @@ function wire() {
     if (!t || t.disabled) return;
     const d = t.dataset;
     if (t.classList.contains('back')) return drawCover();
-    if (d.i != null) { sel = {...sel, i: +d.i, tab: 'info', page: 1, only: ''}; return renderProfile(); }
-    if (d.tab) { sel = {...sel, tab: d.tab, page: 1, only: '', q: ''}; PER = 5; return renderPanel(); }
+    if (d.i != null) { sel = {...sel, i: +d.i, tab: 'info', page: 1, only: '', who: '', stage: ''}; return renderProfile(); }
+    if (d.tab) { sel = {...sel, tab: d.tab, page: 1, only: '', q: '', who: '', stage: ''}; PER = 5; return renderPanel(); }
+    if (d.who) { sel = {...sel, who: d.who, stage: '', page: 1, q: ''}; return renderPanel(); }
+    if (d.s != null) { sel = {...sel, stage: d.s, page: 1}; return renderPanel(); }
     if (d.v != null) { sel = {...sel, only: d.v, page: 1}; return renderPanel(); }
     if (d.p) { sel = {...sel, page: +d.p}; renderList(); document.getElementById('panel').scrollTop = 0; }
   };

@@ -97,16 +97,22 @@ console.log('전국 현황 복귀: 정상');
   const rows = [bill('A법', null), bill('B법', '원안가결'), bill('C법', '대안반영폐기'),
                 bill('D법', '수정가결'), bill('<E>법', null), bill('F법', null)];
   // 1쪽에 5건. 6건이면 2쪽짜리 쪽 번호가 생긴다
-  let h = billsHTML(rows, 6, 1);
+  let h = billsHTML(rows, 1);
   check(h.includes('모두 <b class="num">6</b>건'), '총 건수');
-  check(h.includes('그중 <b class="num">2</b>건 통과'), '가결 건수 (원안+수정)');
-  check(h.includes('class="st wait">심사 중'), '처리 전 = 심사 중');
+  check(h.includes('<li class="gY"><button type="button" data-s="Y" aria-pressed="false"><b class="num">2</b>'), '통과 칸 = 원안+수정 2');
+  check(h.includes('class="gC"><button type="button" data-s="C" aria-pressed="false"><b class="num">3</b>'), '위원회 칸 = 처리 전 3');
+  check(h.includes('data-s="R" aria-pressed="false" disabled'), '0건 단계는 꺼짐');
+  check(h.includes('멈춤·합쳐짐 <b class="num">1</b>'), '대안반영폐기 = 멈춤');
+  check(h.includes('class="st wait">위원회 심사 중'), '처리 전 = 위원회 심사 중');
+  const hy = billsHTML(rows, 1, '', 'Y');
+  check(hy.includes('B법') && hy.includes('D법') && !hy.includes('A법') && hy.includes('data-s="" aria-pressed="true"') && hy.includes('통과 단계 법안 <b class="num">2</b>건'), '통과만 거르기');
+  check(billsHTML([{...rows[0], STAGE: 'L'}], 1).includes('본회의 앞'), '본회의 앞 단계');
   check(h.includes('class="st end">대안반영폐기'), '폐기 상태');
   check(h.includes('&lt;E&gt;법') && h.includes('a=1&amp;b=2'), '법안명·링크 이스케이프');
   check(!h.includes('F법') && h.includes('data-p="2"') && h.includes('aria-current="page" aria-label="1쪽"'), '1쪽 5건 + 쪽 번호');
-  h = billsHTML(rows, 6, 2);
+  h = billsHTML(rows, 2);
   check(h.includes('F법') && !h.includes('A법'), '2쪽에는 6번째 법안만');
-  check(billsHTML([], 0, 1).includes('없어요'), '발의 0건');
+  check(billsHTML([], 1).includes('없어요'), '발의 0건');
   // 쪽 번호는 다섯 개씩, 지금 쪽이 가운데
   const nums = s => [...s.matchAll(/aria-label="(\d+)쪽"/g)].map(x => +x[1]).join(',');
   check(nums(pagerHTML(1, 20)) === '1,2,3,4,5', '1쪽: 1~5');
@@ -127,10 +133,10 @@ console.log('전국 현황 복귀: 정상');
   check(h.includes('나법') && !h.includes('가법') && h.includes('data-v="N" aria-pressed="true"'), '반대만 거르기');
   check(votesHTML(vb, '----', '', 1).includes('없어요'), '표결 0건');
   // 목록 안 검색: 띄어쓰기 무시, 쪽은 검색 결과로 다시 센다
-  h = billsHTML(rows, 6, 1, 'C 법');
+  h = billsHTML(rows, 1, 'C 법');
   check(h.includes('C법') && !h.includes('A법') && h.includes('검색 <b class="num">1</b>건') && !h.includes('data-p="2"'), '법안 검색');
-  check(billsHTML(rows, 6, 1, '없는말').includes('들어간 법안이 없어요'), '검색 결과 없음');
-  check(billsHTML(rows, 6, 1, '"><b>').includes('value="&quot;&gt;&lt;b&gt;"'), '검색어 이스케이프');
+  check(billsHTML(rows, 1, '없는말').includes('들어간 법안이 없어요'), '검색 결과 없음');
+  check(billsHTML(rows, 1, '"><b>').includes('value="&quot;&gt;&lt;b&gt;"'), '검색어 이스케이프');
   h = votesHTML(vb, 'YN-X', '', 1, '라');
   check(h.includes('라법') && !h.includes('가법') && h.includes('id="pq"'), '표결 검색');
   h = votesHTML(vb, 'YN-X', 'Y', 1, '라');
@@ -147,9 +153,10 @@ console.log('전국 현황 복귀: 정상');
   check(hotHTML(null).includes('자료가 없어요'), '의견 많은 법안 없음');
   console.log('의견 많은 법안: 의견 수 · 이스케이프 · 링크 · 없음');
   // 의원 발의 목록: 입법예고 중 의견 많은 법안이면 상태 대신 '입법예고 중 · 의견 N건'
-  setHot(new Map([[rows[0].BILL_ID, 2451]]));
-  h = billsHTML(rows, 6, 1);
-  check(h.includes('class="st hot">입법예고 중 · 의견 2,451건'), '발의 목록에 입법예고 표시');
+  rows[0].BILL_ID = 'PRC_H';
+  setHot(new Map([['PRC_H', 2451]]));
+  h = billsHTML(rows, 1);
+  check(h.includes('<li class="gP"><button type="button" data-s="P" aria-pressed="false"><b class="num">1</b>') && h.includes('class="st hot">입법예고 중 · 의견 2,451건'), '발의 목록에 입법예고 표시');
   setHot(new Map());
   console.log('발의 목록 입법예고 표시: 정상');
   // 표결 탭 '입법예고 중' 거르기: 아직 표결 전인 이 의원 법안을 의견 수와 함께
