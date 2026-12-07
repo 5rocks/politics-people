@@ -342,7 +342,39 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .views button:hover{color:var(--ink)}
 .views button[aria-selected=true]{background:var(--ink);color:#fff}
 #issues{margin-top:20px;display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,2fr);gap:20px;align-items:start}
-#issues[hidden],.grid[hidden]{display:none}
+#issues[hidden],.grid[hidden],#people[hidden]{display:none}
+/* 전체 의원 */
+#people{margin-top:20px}
+.phead{display:grid;grid-template-columns:1fr minmax(240px,340px);gap:16px 24px;align-items:end;background:var(--card);border-radius:28px;padding:28px 32px}
+.phead h2{font-size:28px;font-weight:800;letter-spacing:-.035em}
+.phead h2 small{font-size:15px;font-weight:600;color:var(--ink-3);letter-spacing:0}
+.pfilters .seg button{white-space:nowrap;padding:7px 14px}
+.phead p{margin-top:8px;color:var(--ink-2);font-size:15.5px}
+.phead p b{color:var(--ink)}
+.pfind{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:14px;background:var(--bg);color:var(--ink-3)}
+.pfind input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:0}
+.pfind:focus-within{box-shadow:0 0 0 2px var(--blue)}
+.pfilters{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.pfilters .seg{width:auto}
+.pfilters .vtabs{margin:0}
+.pgrid{list-style:none;padding:0;margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.pgrid button{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border:0;border-radius:20px;background:var(--card);
+  font:inherit;text-align:left;cursor:pointer;transition:transform .15s var(--ease),box-shadow .15s}
+.pgrid button:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.pgrid .pp{flex:none;width:56px;height:72px;border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:inset 0 -3px 0 var(--pc)}
+.pgrid .pp img{width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.pgrid .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pgrid .pt b{font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.pgrid .pa{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.pgrid .pa i{width:8px;height:8px;border-radius:50%;background:var(--pc)}
+.pgrid .pd{font-size:13px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgrid .pd em{font-style:normal;font-weight:600;color:#7C3AED}
+.pnone{grid-column:1/-1;padding:24px;color:var(--ink-3)}
+.phead>*,.pfilters>*,.pgrid li{min-width:0}
+@media (max-width:900px){.phead{grid-template-columns:minmax(0,1fr);padding:22px 20px}.phead h2{font-size:24px}.pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .pgrid .pt{width:100%}
+  .pgrid button{flex-direction:column;align-items:flex-start;gap:10px;padding:12px}.pfilters .vtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
+  .pfilters .vtabs button{flex:none}}
 #issues .intro{position:sticky;top:20px;background:var(--card);border-radius:28px;padding:32px}
 #issues .intro h2{font-size:30px;font-weight:800;line-height:1.3;letter-spacing:-.035em;text-wrap:balance}
 #issues .intro p{margin-top:14px;color:var(--ink-2);font-size:16px}
@@ -408,6 +440,7 @@ button.mp::after{content:"지도";margin-left:2px;padding:1px 6px;border-radius:
 
   <nav class="views" role="tablist" aria-label="보기">
     <button type="button" role="tab" data-view="map" aria-selected="true" aria-controls="mapview">국회의원</button>
+    <button type="button" role="tab" data-view="people" aria-selected="false" aria-controls="people">전체 의원</button>
     <button type="button" role="tab" data-view="local" aria-selected="false" aria-controls="mapview">시장·도지사</button>
     <button type="button" role="tab" data-view="issues" aria-selected="false" aria-controls="issues">의견 많은 법안</button>
     <button type="button" role="tab" data-view="wiki" aria-selected="false" aria-controls="wiki">정치 백과</button>
@@ -426,6 +459,22 @@ button.mp::after{content:"지도";margin-left:2px;padding:1px 6px;border-radius:
   </section>
 
   <section id="wiki" aria-label="정치 백과" hidden></section>
+
+  <section id="people" aria-label="전체 국회의원" hidden>
+    <div class="phead">
+      <div>
+        <h2>국회의원 <b class="num" id="pcount">300</b>명 <small id="pvac"></small></h2>
+        <p>동네에서 뽑힌 <b>지역구</b> 의원과 정당 투표로 뽑힌 <b>비례대표</b> 의원이 있어요. 누르면 의원 화면이 열려요.</p>
+      </div>
+      <label class="pfind"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        <input id="pf" type="search" placeholder="이름·정당·지역" autocomplete="off" aria-label="전체 의원에서 찾기"></label>
+      <div class="pfilters">
+        <div class="seg" role="group" aria-label="지역구·비례대표" id="pkind"></div>
+        <div class="vtabs" role="group" aria-label="정당으로 거르기" id="pparty"></div>
+      </div>
+    </div>
+    <ul class="pgrid" id="pgrid"></ul>
+  </section>
 
   <div class="grid" id="mapview">
     <section class="panel map" aria-label="지도">
@@ -469,13 +518,22 @@ let byArea = {};        // '36목포시' -> [의원]
 let byDistrict = {};    // '목포시'   -> ['36목포시']
 let paths = {};         // '36목포시' -> [<path>]
 let index = [];         // 검색 인덱스
+const PRK = '00비례대표';  // 비례대표 의원 묶음의 byArea 열쇠 (region = '비례대표')
+let everyone = [], vacant = 0;   // 지역구 + 비례대표(가나다순) · 공석 수
 
 Promise.all([
   fetch('data/sgg.json', {cache: 'no-cache'}).then(r => r.json()),
   fetch('data/members.json', {cache: 'no-cache'}).then(r => (showSource(r.headers.get('last-modified')), r.json())),
   fetch('data/photos.json', {cache: 'no-cache'}).then(r => r.json()).catch(() => ({})),
-]).then(([geo, members, photos]) => {
-  for (const m of members) if (m.cd) m.photo = photos[m.cd] || PHOTO + m.cd + '.jpg';
+  fetch('data/pr.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null),
+]).then(([geo, members, photos, pr]) => {
+  // 비례대표: 지도에 자리가 없다. byArea의 한 칸(PRK)에 모아 두면 의원 화면(select)을 그대로 쓴다
+  for (const m of pr || []) Object.assign(m, {pr: true, code: '00', district: '비례대표', sido: '', sgg: []});
+  byArea[PRK] = pr || [];
+  // 공석(의원이 없는 선거구)은 사람이 아니니 전체 의원 목록·이름 찾기에서 뺀다
+  everyone = [...members, ...(pr || [])].filter(m => m.party !== '공석').sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  vacant = members.length + (pr || []).length - everyone.length;
+  for (const m of everyone) if (m.cd) m.photo = photos[m.cd] || PHOTO + m.cd + '.jpg';
   for (const m of members) for (const s of m.sgg) {
     const k = key(m.code, s);
     (byArea[k] ||= []).push(m);
@@ -653,7 +711,7 @@ function renderProfile() {
       '<div>' +
         '<div class="portrait">' + face(m, 240, 336) + '</div>' +
         // 한 시군구에 의원이 여럿이면 얼굴로 고른다
-        (list.length > 1
+        (list.length > 1 && list.length <= 8
           ? '<div class="swap" role="group" aria-label="이 지역의 국회의원">' + list.map((x, i) =>
               '<button type="button" data-i="' + i + '" aria-pressed="' + (x === m) + '"' +
               ' aria-label="' + esc(x.name) + '" title="' + esc(x.name) + '">' +
@@ -1000,7 +1058,7 @@ const splitBill = n => { const m = n.match(/^(.*?)\s*\(([^()]*)\)\s*$/); return 
 const palUrl = id => 'https://pal.assembly.go.kr/napal/lgsltpa/lgsltpaOngoing/view.do?lgsltPaId=' + encodeURIComponent(id);
 const ARROW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
 // 막대 길이 = 1위 대비 의견 수
-// 대표발의 의원: '복기왕ㆍ정동만의원 등 41인' → 이름마다 칩. 지역구 의원이면 누르면 지도로, 아니면(비례대표) 이름만
+// 대표발의 의원: '복기왕ㆍ정동만의원 등 41인' → 이름마다 칩. 누르면 그 의원 화면으로(비례대표 포함)
 // 동명이인이 있으면 누구인지 모르니 이름만 둔다
 function sponsorsHTML(who, people) {
   const m = who.match(/^(.+?)의원(?:\s*등\s*(\d+)인)?/);
@@ -1010,11 +1068,11 @@ function sponsorsHTML(who, people) {
     return same.length === 1
       ? '<button type="button" class="mp" data-mp="' + esc(name) + '"><i style="background:' + color(same[0].party) + '"></i>' +
         esc(name) + '<small>' + esc(same[0].party) + ' · ' + esc(same[0].district) + '</small></button>'
-      : '<span class="mp">' + esc(name) + '<small>' + (same.length ? '' : '비례대표') + '</small></span>';
+      : '<span class="mp">' + esc(name) + '</span>';
   }).join('');
   return chips + '<span class="rmx">대표발의' + (m[2] ? ' · 함께 ' + m[2] + '인' : '') + '</span>';
 }
-function hotHTML(h, people = allMembers) {
+function hotHTML(h, people = everyone) {
   if (!h || !h.items.length) return '<p class="hot-empty">지금은 모아 둔 자료가 없어요.</p>';
   const top = h.items[0][3];
   return '<ol class="rank">' + h.items.map(([id, name, cmit, cnt], i) => {
@@ -1043,26 +1101,78 @@ const loadHot = () => hotP ||= getJSON('data/hot.json').then(h => {
   HOT = new Map(h && h.all ? Object.entries(h.all) : ((h && h.items) || []).map(x => [x[0], x[3]]));
   return h;
 });
-// 의견 많은 법안의 의원 이름 → 국회의원 지도로 넘어가 그 의원을 연다
+// 국회의원 보기로 바꾼다 (다른 보기에서 의원을 눌렀을 때)
+const showMap = () => {
+  const b = document.querySelector('.views [data-view="map"]');
+  if (b.getAttribute('aria-selected') !== 'true') b.click();
+};
+// 의원 한 명 열기: 지역구면 그 지역을 확대, 비례대표면 지도는 전국 그대로 두고 의원 화면만
+function openMember(m) {
+  if (!m) return;
+  const k = m.pr ? PRK : key(m.code, m.sgg[0]);
+  showMap();
+  select(k, Math.max(0, (byArea[k] || []).indexOf(m)));
+  if (m.pr) setVB(FULL); else zoomTo(k);
+  if (innerWidth > 960) scrollTo({top: 0, behavior: 'smooth'});
+}
+// 의견 많은 법안의 의원 이름 → 그 의원 화면
 document.getElementById('hotlist').onclick = e => {
   const b = e.target.closest('button[data-mp]');
-  const m = b && allMembers.find(x => x.name === b.dataset.mp);
-  if (!m) return;
-  const k = key(m.code, m.sgg[0]);
-  document.querySelector('.views [data-view="map"]').click();
-  select(k, Math.max(0, (byArea[k] || []).findIndex(x => x.name === m.name)));
-  zoomTo(k);
-  document.getElementById('mapview').scrollIntoView({behavior: 'smooth', block: 'start'});
+  if (b) openMember(everyone.find(x => x.name === b.dataset.mp));
 };
+
+/* ---------- 전체 의원 ----------
+   300명을 한 화면에. 지역구/비례대표 · 정당 · 글자로 거른다. 누르면 의원 화면(openMember) */
+let pv = {kind: '', party: '', q: ''};
+// 경상북도 → 경북, 충청남도 → 충남, 서울특별시 → 서울
+const sidoShort = s => { const m = /^(경상|충청|전라)([남북])/.exec(s || ''); return m ? m[1][0] + m[2] : (s || '').slice(0, 2); };
+function drawPeople() {
+  const base = everyone.filter(m => !pv.kind || (pv.kind === 'pr') === !!m.pr);
+  const parties = {};
+  for (const m of base) parties[m.party] = (parties[m.party] || 0) + 1;
+  if (pv.party && !parties[pv.party]) pv.party = '';
+  const q = norm(pv.q);
+  const list = base.filter(m => (!pv.party || m.party === pv.party) &&
+    (!q || norm(m.name + m.party + (m.sido || '') + m.district).includes(q)));
+  const nPR = everyone.filter(m => m.pr).length;
+  document.getElementById('pcount').textContent = everyone.length;
+  document.getElementById('pvac').textContent = vacant ? '공석 ' + vacant : '';
+  document.getElementById('pkind').innerHTML = [['', '전체', everyone.length], ['d', '지역구', everyone.length - nPR], ['pr', '비례대표', nPR]]
+    .map(([k, l, n]) => '<button type="button" data-kind="' + k + '" aria-pressed="' + (pv.kind === k) + '">' + l + ' <b class="num">' + n + '</b></button>').join('');
+  document.getElementById('pparty').innerHTML =
+    '<button type="button" data-party="" aria-pressed="' + !pv.party + '">모든 정당</button>' +
+    Object.entries(parties).sort((a, b) => b[1] - a[1]).map(([p, n]) =>
+      '<button type="button" data-party="' + esc(p) + '" aria-pressed="' + (pv.party === p) + '"><i style="background:' + color(p) + '"></i>' +
+      esc(p) + ' <b class="num">' + n + '</b></button>').join('');
+  document.getElementById('pgrid').innerHTML = list.length ? list.map(m =>
+    '<li><button type="button" data-cd="' + esc(m.cd || '') + '" style="--pc:' + color(m.party) + '">' +
+      '<span class="pp">' + face(m, 56, 78) + '</span>' +
+      '<span class="pt"><b>' + esc(m.name) + '</b>' +
+      '<span class="pa"><i></i>' + esc(m.party) + '</span>' +
+      '<span class="pd">' + (m.pr ? '<em>비례대표</em>' : esc(sidoShort(m.sido) + ' ' + m.district)) +
+      (m.terms ? ' · ' + esc(m.terms) : '') + '</span></span></button></li>').join('')
+    : '<li class="pnone">‘' + esc(pv.q) + '’ 에 맞는 의원이 없어요.</li>';
+}
+document.getElementById('people').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.kind != null) { pv.kind = d.kind; return drawPeople(); }
+  if (d.party != null) { pv.party = d.party; return drawPeople(); }
+  if (d.cd != null) openMember(everyone.find(m => m.cd === d.cd));
+};
+document.getElementById('pf').oninput = e => { pv.q = e.target.value; drawPeople(); };
 document.querySelector('.views').onclick = e => {
   const b = e.target.closest('button[data-view]');
   if (!b) return;
-  const v = b.dataset.view, issues = v === 'issues', wiki = v === 'wiki';
+  const v = b.dataset.view, issues = v === 'issues', wiki = v === 'wiki', people = v === 'people';
   document.querySelectorAll('.views button').forEach(x => x.setAttribute('aria-selected', x === b));
   document.getElementById('issues').hidden = !issues;
   document.getElementById('wiki').hidden = !wiki;
-  document.getElementById('mapview').hidden = issues || wiki;
+  document.getElementById('people').hidden = !people;
+  document.getElementById('mapview').hidden = issues || wiki || people;
   if (wiki) return loadWiki();
+  if (people) return drawPeople();
   if (!issues) setMode(v === 'local' ? 'local' : 'mp');
   if (issues) loadHot().then(h => {
     document.getElementById('hotlist').innerHTML = hotHTML(h);
@@ -1081,6 +1191,7 @@ function buildIndex(geo, members) {
   }
   for (const m of members)
     index.push({t: m.name, s: m.party + ' · ' + m.district, k: key(m.code, m.sgg[0]), p: m.party});
+  byArea[PRK].forEach((m, i) => index.push({t: m.name, s: m.party + ' · 비례대표', k: PRK, i, p: m.party}));
 }
 
 const q = document.getElementById('q'), hits = document.getElementById('hits');
@@ -1092,12 +1203,12 @@ q.addEventListener('input', () => {
   const found = index.filter(o => o.t.includes(v) || o.s.includes(v)).slice(0, 7);
   cur = found.length ? 0 : -1;
   hits.innerHTML = found.map((o, i) =>
-    '<button role="option" aria-selected="' + (i === 0) + '" data-k="' + o.k + '">' +
+    '<button role="option" aria-selected="' + (i === 0) + '" data-k="' + o.k + '"' + (o.i != null ? ' data-i="' + o.i + '"' : '') + '>' +
     '<i style="background:' + color(o.p) + '"></i>' + esc(o.t) +
     '<small>' + esc(o.s) + '</small></button>').join('');
   q.setAttribute('aria-expanded', found.length > 0);
   hits.querySelectorAll('button').forEach(b =>
-    b.addEventListener('click', () => { select(b.dataset.k); zoomTo(b.dataset.k); close(); }));
+    b.addEventListener('click', () => { pickHit(b); close(); }));
 });
 
 q.addEventListener('keydown', e => {
@@ -1111,13 +1222,21 @@ q.addEventListener('keydown', e => {
     btns[cur].scrollIntoView({block: 'nearest'});
   } else if (e.key === 'Enter' && btns[cur]) {
     e.preventDefault();
-    select(btns[cur].dataset.k);
-    zoomTo(btns[cur].dataset.k);
+    pickHit(btns[cur]);
     close();
   }
 });
 
 document.addEventListener('click', e => { if (!e.target.closest('.find')) close(); });
+
+// 검색 결과 고르기. 다른 보기(전체 의원·법안 등)에 있었으면 국회의원 지도로 돌아온다
+function pickHit(b) {
+  const k = b.dataset.k;
+  if (k === PRK) return openMember(byArea[PRK][+b.dataset.i]);
+  showMap();
+  select(k);
+  zoomTo(k);
+}
 
 function close() {
   hits.innerHTML = '';

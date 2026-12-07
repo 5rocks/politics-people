@@ -1,7 +1,7 @@
 """data/members.json의 인물 정보를 열린국회정보 공식 데이터로 갱신한다.
 
     python refresh.py <인증키>          갱신
-    python refresh.py <인증키> --dry    무엇이 바뀌는지만 보기
+    python refresh.py <인증키> --dry    무엇이 바뀌는지만 보기 (갱신 때 비례대표도 data/pr.json에 같이 쓴다)
     python refresh.py <인증키> --photos 고화질 사진 주소 수집 → data/photos.json
     python refresh.py <인증키> --activity 대표발의 · 공동발의 · 본회의 표결 → data/votes.json, data/bills/, data/cosponsor/
     python refresh.py --local           시·도지사 · 시장·군수·구청장(2026 지방선거 당선인, DATA_GO_KR_KEY) → data/local.json
@@ -24,6 +24,7 @@ UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128 Sa
 DATA = pathlib.Path(__file__).parent / 'data'
 OUT = DATA / 'members.json'
 PHOTOS = DATA / 'photos.json'
+PR = DATA / 'pr.json'
 
 # index.html의 SIDO_CODE와 같은 표를 유지할 것. 한 접두사가 여러 코드에 걸릴 수 있다.
 SIDO_CODE = {'서울': ['11'], '부산': ['21'], '대구': ['22'], '인천': ['23'], '광주': ['24'],
@@ -46,6 +47,24 @@ def fetch(key):
     if not rows:
         sys.exit('빈 응답')
     return rows
+
+
+def person(r):
+    """API 행 → 화면이 쓰는 의원 정보. 공개 사이트는 키 없이 이 스냅샷만 본다(의원실 공개 연락처·위원회·생일까지)"""
+    return {'name': r['HG_NM'], 'party': r['POLY_NM'], 'terms': r['REELE_GBN_NM'], 'cd': r.get('MONA_CD'),
+            'tel': r.get('TEL_NO'), 'room': r.get('ASSEM_ADDR'), 'mail': r.get('E_MAIL'),
+            'cmit': r.get('CMIT_NM'), 'birth': r.get('BTH_DATE'), 'lunar': r.get('BTH_GBN_NM'),
+            'sex': r.get('SEX_GBN_NM')}
+
+
+def write_pr(rows, dry=False):
+    """비례대표 의원 → data/pr.json. 지도에 자리가 없어 members.json(지역구)과 따로 둔다. 가나다순."""
+    pr = sorted((person(r) for r in rows if str(r.get('ORIG_NM') or '').strip() == '비례대표'), key=lambda m: m['name'])
+    print(f'비례대표 {len(pr)}명')
+    if not 30 <= len(pr) <= 60:
+        sys.exit('비례대표 수가 이상하다. API 표기(ORIG_NM)가 바뀌었는지 확인할 것.')
+    if not dry:
+        PR.write_text(json.dumps(pr, ensure_ascii=False, indent=0), encoding='utf-8')
 
 
 def build_index(rows):
@@ -406,7 +425,11 @@ def main():
         return collect_nec()
 
     members = json.loads(OUT.read_text(encoding='utf-8'))
-    by_code, by_name = build_index(fetch(key))
+    rows = fetch(key)
+    write_pr(rows, dry)
+    if '--pr' in sys.argv:
+        return
+    by_code, by_name = build_index(rows)
 
     changes, missed = [], []
     for m in members:
@@ -416,11 +439,7 @@ def main():
             missed.append(f"{m['district']} ({m['name']})")
             continue
         # cd(의원코드)는 키 없이 스냅샷으로 볼 때도 공동발의·표결 파일을 찾는 열쇠다
-        new = {'name': r['HG_NM'], 'party': r['POLY_NM'], 'terms': r['REELE_GBN_NM'], 'cd': r.get('MONA_CD'),
-               # 공개 사이트는 키 없이 이 스냅샷만 본다. 의원실 공개 연락처·위원회·생일까지 여기 담는다
-               'tel': r.get('TEL_NO'), 'room': r.get('ASSEM_ADDR'), 'mail': r.get('E_MAIL'),
-               'cmit': r.get('CMIT_NM'), 'birth': r.get('BTH_DATE'), 'lunar': r.get('BTH_GBN_NM'),
-               'sex': r.get('SEX_GBN_NM')}
+        new = person(r)
         if re.search(r'특별시|광역시|특별자치', r['__pre']):
             new['sido'] = r['__pre']         # 행정구역이 개편되면 API 표기를 따른다
         for k, v in new.items():

@@ -151,11 +151,11 @@ console.log('전국 현황 복귀: 정상');
   const ppl = [{name: '홍길동', party: '국민의힘', district: '수원시 을'}, {name: '박지원', party: 'A'}, {name: '박지원', party: 'B'}];
   h = hotHTML({at: '2026-12-08', items: [['PRC_A1', '<가>법 (홍길동ㆍ김비례의원 등 10인)', '보건복지위원회', 2451]]}, ppl);
   check(h.includes('2,451') && h.includes('&lt;가&gt;법') && h.includes('lgsltPaId=PRC_A1') && h.includes('2026-12-08 기준'), '의견 많은 법안 목록');
-  check(h.includes('data-mp="홍길동"') && h.includes('국민의힘 · 수원시 을') && h.includes('<span class="mp">김비례<small>비례대표</small>') &&
-        h.includes('대표발의 · 함께 10인') && h.includes('>보건복지위원회<'), '발의 의원 칩 (지역구=지도 버튼, 비례=이름만)');
+  check(h.includes('data-mp="홍길동"') && h.includes('국민의힘 · 수원시 을') && h.includes('<span class="mp">김비례</span>') &&
+        h.includes('대표발의 · 함께 10인') && h.includes('>보건복지위원회<'), '발의 의원 칩 (아는 의원=버튼, 모르는 이름=글자만)');
   check(!hotHTML({at: '', items: [['X', 'a법 (박지원의원 등 10인)', '', 1]]}, ppl).includes('data-mp'), '동명이인은 지도 연결 안 함');
   check(hotHTML({at: '', items: [['X', 'a법 (정부)', '', 1]]}, ppl).includes('>정부<') || hotHTML({at: '', items: [['X', 'a법 (정부)', '', 1]]}, ppl).includes('정부'), '정부 제출');
-  check(hotHTML(null).includes('자료가 없어요'), '의견 많은 법안 없음');
+  check(hotHTML(null, []).includes('자료가 없어요'), '의견 많은 법안 없음');
   console.log('의견 많은 법안: 의견 수 · 이스케이프 · 링크 · 없음');
   // 의원 발의 목록: 입법예고 중 의견 많은 법안이면 상태 대신 '입법예고 중 · 의견 N건'
   rows[0].BILL_ID = 'PRC_H';
