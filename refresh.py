@@ -1,0 +1,279 @@
+"""data/members.json의 인물 정보를 열린국회정보 공식 데이터로 갱신한다.
+
+    python refresh.py <인증키>          갱신
+    python refresh.py <인증키> --dry    무엇이 바뀌는지만 보기
+    python refresh.py <인증키> --photos 고화질 사진 주소 수집 → data/photos.json
+    python refresh.py <인증키> --activity 대표발의 · 공동발의 · 본회의 표결 → data/votes.json, data/bills/, data/cosponsor/
+    python refresh.py <인증키> --nec      학력·경력·득표(선관위, 환경변수 DATA_GO_KR_KEY 필요) → data/nec.json
+    (인증키 자리에 $env:ASSEMBLY_KEY 를 쓰면 된다)
+
+선거구 관할(어느 시군구인지)은 API에 없다. 그건 위키에서 받아온 것이 유일한 출처이고
+선거구 획정은 4년에 한 번뿐이므로 건드리지 않는다. 이 스크립트는 사람 정보만 덮어쓴다.
+
+주의: 이 API는 User-Agent가 없으면 400을 준다. 인증키 문제로 착각하기 쉽다.
+"""
+import json, re, sys, urllib.request, urllib.parse, pathlib
+from concurrent.futures import ThreadPoolExecutor
+
+API = 'https://open.assembly.go.kr/portal/openapi/nwvrqwxyaytdsfvhu'
+MEMBER_PAGE = 'https://open.assembly.go.kr/portal/assm/memberInfoPage.do?monaCd='
+IMG = 'https://www.assembly.go.kr/static/portal/img/openassm/'
+UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128 Safari/537.36'
+DATA = pathlib.Path(__file__).parent / 'data'
+OUT = DATA / 'members.json'
+PHOTOS = DATA / 'photos.json'
+
+# index.html의 SIDO_CODE와 같은 표를 유지할 것. 한 접두사가 여러 코드에 걸릴 수 있다.
+SIDO_CODE = {'서울': ['11'], '부산': ['21'], '대구': ['22'], '인천': ['23'], '광주': ['24'],
+             '대전': ['25'], '울산': ['26'], '세종': ['29'], '경기': ['31'], '강원': ['32'],
+             '충북': ['33'], '충남': ['34'], '전북': ['35'], '전남': ['36'], '경북': ['37'],
+             '경남': ['38'], '제주': ['39'],
+             '전남광주통합특별시': ['36', '24']}   # 2026년 전남·광주 통합
+
+squash = lambda s: re.sub(r'[\s·・ㆍ,]', '', str(s or ''))
+
+
+def fetch(key):
+    url = f'{API}?KEY={key}&Type=json&pIndex=1&pSize=300'
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.load(r)
+    if 'RESULT' in data:
+        sys.exit('API 오류: ' + data['RESULT'].get('MESSAGE', ''))
+    rows = [r for block in data['nwvrqwxyaytdsfvhu'] if 'row' in block for r in block['row']]
+    if not rows:
+        sys.exit('빈 응답')
+    return rows
+
+
+def build_index(rows):
+    """index.html의 liveMap과 같은 규칙. 시도 코드까지 넣어야 광주 서구갑과 대전 서구갑이 안 뭉개진다."""
+    by_code, by_name, dup = {}, {}, set()
+    for r in rows:
+        parts = str(r.get('ORIG_NM') or '').strip().split()
+        pre = parts.pop(0) if len(parts) > 1 and parts[0] in SIDO_CODE else ''
+        name = squash(''.join(parts))
+        if not name:
+            continue
+        r['__pre'] = pre
+        for c in SIDO_CODE.get(pre, []):
+            by_code[c + name] = r
+        if name in by_name:
+            dup.add(name)
+        else:
+            by_name[name] = r
+    for n in dup:
+        del by_name[n]                       # 시도가 달라도 이름이 같으면 버린다
+    return by_code, by_name
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode('utf-8', 'replace')
+
+
+def collect_photos(rows):
+    """고화질 사진(약 700x990) 주소를 모은다.
+
+    인적사항 API가 주는 사진은 136x160뿐이라 크게 쓰면 뭉개진다.
+    큰 사진은 의원 상세페이지 안에 UUID 파일명으로 들어 있고 API로는 얻을 수 없다.
+    확장자가 .png인 의원과 .jpg인 의원이 섞여 있으므로 둘 다 받는다.
+    선거구 획정만큼 자주 바뀌지 않으니 한 번 모아 두고 쓴다.
+    """
+    pat = re.compile(r'openassm/new/thumb/([0-9a-f]{32}\.(?:png|jpg))')
+
+    def one(cd):
+        try:
+            m = pat.search(get(MEMBER_PAGE + cd))
+            return cd, (IMG + 'new/' + m.group(1) if m else None)
+        except Exception:
+            return cd, None
+
+    cds = [r['MONA_CD'] for r in rows if r.get('MONA_CD')]
+    with ThreadPoolExecutor(8) as pool:
+        found = dict(pool.map(one, cds))
+
+    photos = {cd: url for cd, url in found.items() if url}
+    print(f'고화질 사진 {len(photos)}/{len(cds)}명')
+    if len(photos) < len(cds) * 0.8:
+        sys.exit('수집률이 너무 낮다. 상세페이지 구조가 바뀌었는지 확인할 것.')
+    PHOTOS.write_text(json.dumps(photos, ensure_ascii=False, indent=0), encoding='utf-8')
+    print(f'{PHOTOS} 저장됨  (없는 의원은 사이트가 136x160으로 대체한다)')
+
+
+OPEN = 'https://open.assembly.go.kr/portal/openapi/'
+VOTES = DATA / 'votes.json'
+COSPONSOR = DATA / 'cosponsor'
+BILLS = DATA / 'bills'
+VOTE_CODE = {'찬성': 'Y', '반대': 'N', '기권': 'A', '불참': 'X'}   # 그 표결 때 의원이 아니었으면 '-'
+
+
+def api(key, svc, size=1000, **q):
+    """열린국회정보 서비스 하나를 끝 페이지까지 받는다."""
+    rows, page = [], 1
+    while True:
+        qs = '&'.join(f'{k}={urllib.parse.quote(str(v))}' for k, v in q.items())
+        data = json.loads(get(f'{OPEN}{svc}?KEY={key}&Type=json&pIndex={page}&pSize={size}&{qs}'))
+        if 'RESULT' in data:                  # INFO-200 = 데이터 없음
+            if data['RESULT'].get('CODE') == 'INFO-200':
+                return rows
+            sys.exit(f"{svc} 오류: {data['RESULT'].get('MESSAGE')}")
+        total = data[svc][0]['head'][0]['list_total_count']
+        rows += [r for b in data[svc] if 'row' in b for r in b['row']]
+        if len(rows) >= total:
+            return rows
+        page += 1
+
+
+def collect_activity(key):
+    """공동발의 · 본회의 표결을 의원별로 모은다. API에서 의원별로 거를 수 없어 전부 받아 묶는다.
+
+    data/votes.json        {"bills": [[의안ID, 이름, 표결일, 결과], ...최신순], "by": {의원코드: "YNAX-..."}}
+                           by의 n번째 글자가 bills[n]에 대한 그 의원의 표. 299명 x 2천 건이라 한 글자로 줄인다.
+    data/cosponsor/코드.json [[의안ID, 이름, 발의일, 처리결과], ...최신순]  — 의원을 눌렀을 때만 받는다.
+    """
+    voted = sorted(api(key, 'ncocpgfiaoituanbr', AGE=22), key=lambda r: (r['PROC_DT'] or '', r['BILL_NO']), reverse=True)
+    print(f'본회의 표결 안건 {len(voted)}건 — 안건별 표결 받는 중...')
+
+    def votes_of(bill):
+        return {r['MONA_CD']: VOTE_CODE.get(r['RESULT_VOTE_MOD'], '-')
+                for r in api(key, 'nojepdqqaweusdfbi', size=400, AGE=22, BILL_ID=bill['BILL_ID'])}
+    with ThreadPoolExecutor(8) as pool:
+        per_bill = list(pool.map(votes_of, voted))
+
+    codes = sorted({cd for v in per_bill for cd in v})
+    empty = sum(1 for v in per_bill if not v)
+    if empty > len(voted) * 0.05:
+        sys.exit(f'표결 결과가 빈 안건이 {empty}건이다. API가 바뀌었는지 확인할 것.')
+    VOTES.write_text(json.dumps({
+        'at': voted[0]['PROC_DT'] if voted else '',
+        'bills': [[b['BILL_ID'], b['BILL_NAME'], b['PROC_DT'], b['PROC_RESULT_CD']] for b in voted],
+        'by': {cd: ''.join(v.get(cd, '-') for v in per_bill) for cd in codes},
+    }, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'{VOTES} 저장됨 ({len(codes)}명, 빈 안건 {empty})')
+
+    bills = api(key, 'nzmimeepazxkubdpn', AGE=22)
+    print(f'22대 의원 발의 법안 {len(bills)}건')
+    co, rep = {}, {}
+    for b in sorted(bills, key=lambda r: (r['PROPOSE_DT'] or '', r['BILL_NO']), reverse=True):
+        # 대표발의(공동 대표면 'A,B'). 공개 사이트에서 키를 브라우저에 두지 않으려고 미리 만든다
+        for cd in filter(None, (b.get('RST_MONA_CD') or '').split(',')):
+            rep.setdefault(cd.strip(), []).append(
+                [b['BILL_ID'], b['BILL_NAME'], b['PROPOSE_DT'], b['PROC_RESULT'], b.get('COMMITTEE') or ''])
+        for cd in filter(None, (b.get('PUBL_MONA_CD') or '').split(',')):
+            co.setdefault(cd.strip(), []).append([b['BILL_ID'], b['BILL_NAME'], b['PROPOSE_DT'], b['PROC_RESULT']])
+    COSPONSOR.mkdir(exist_ok=True)
+    for cd, rows in co.items():
+        (COSPONSOR / f'{cd}.json').write_text(json.dumps(rows, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'{COSPONSOR} 에 {len(co)}명 저장됨')
+    BILLS.mkdir(exist_ok=True)
+    for cd, rows in rep.items():
+        (BILLS / f'{cd}.json').write_text(json.dumps(rows, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'{BILLS} 에 {len(rep)}명 저장됨')
+
+
+NEC = DATA / 'nec.json'
+
+
+def collect_nec():
+    """선관위 당선인 정보(공공데이터포털) → data/nec.json  {의원코드: {edu, career, job, votes, rate, sgg}}
+
+    22대 총선(2024-04-10) 지역구 당선인이 등록 때 낸 학력·경력과 득표. 열린국회정보 키와 다른
+    공공데이터포털 키가 필요하다: 환경변수 DATA_GO_KR_KEY (포털이 준 '인코딩' 키 그대로).
+    병역·납세·전과·재산은 이 API에 없다.
+    """
+    import os
+    nk = os.environ.get('DATA_GO_KR_KEY') or sys.exit('환경변수 DATA_GO_KR_KEY 가 없다 (공공데이터포털 인증키)')
+    # 22대 총선 + 그 뒤 재·보궐. 나중 선거가 앞선 것을 덮는다(재보궐로 들어온 의원은 그때 등록한 정보)
+    ELECTIONS = {'20240410': '2024 총선', '20260603': '2026 재·보궐선거'}
+    items = []
+    for sg, label in ELECTIONS.items():
+        got, page = [], 1
+        while True:
+            d = json.loads(get('https://apis.data.go.kr/9760000/WinnerInfoInqireService2/getWinnerInfoInqire'
+                               f'?serviceKey={nk}&sgId={sg}&sgTypecode=2&numOfRows=100&pageNo={page}&resultType=json'))
+            body = d['response'].get('body') or {}
+            got += (body.get('items') or {}).get('item') or []
+            if len(got) >= int(body.get('totalCount') or 0):
+                break
+            page += 1
+        for i in got:
+            i['__el'] = label
+        print(f'{label}: {len(got)}명')
+        items = [i for i in items if i['name'] not in {g['name'] for g in got}] + got
+
+    members = json.loads(OUT.read_text(encoding='utf-8'))
+    out, missed = {}, []
+    for m in members:
+        if not m.get('cd'):
+            continue
+        same = [i for i in items if i['name'] == m['name']]
+        if len(same) > 1:                              # 동명이인은 선거구 이름으로 가른다
+            same = [i for i in same if squash(i['sggName']) == squash(m['district'])]
+        if len(same) != 1:
+            missed.append(f"{m['name']}({m['district']})")   # 2024 이후 재·보궐 당선 등
+            continue
+        i = same[0]
+        out[m['cd']] = {'edu': i['edu'], 'career': [c for c in (i['career1'], i['career2']) if c],
+                        'job': i['job'], 'votes': int(i['dugsu'] or 0), 'rate': i['dugyul'], 'sgg': i['sggName'],
+                        'el': i['__el']}
+    NEC.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'당선인 {len(items)}명 중 {len(out)}명 연결, 못 붙음 {len(missed)}: {", ".join(missed) or "없음"}')
+    print(f'{NEC} 저장됨')
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    key, dry = sys.argv[1], '--dry' in sys.argv
+
+    if '--photos' in sys.argv:
+        return collect_photos(fetch(key))
+    if '--activity' in sys.argv:
+        return collect_activity(key)
+    if '--nec' in sys.argv:
+        return collect_nec()
+
+    members = json.loads(OUT.read_text(encoding='utf-8'))
+    by_code, by_name = build_index(fetch(key))
+
+    changes, missed = [], []
+    for m in members:
+        name = squash(m['district'])
+        r = by_code.get(m['code'] + name) or by_name.get(name)
+        if not r:
+            missed.append(f"{m['district']} ({m['name']})")
+            continue
+        # cd(의원코드)는 키 없이 스냅샷으로 볼 때도 공동발의·표결 파일을 찾는 열쇠다
+        new = {'name': r['HG_NM'], 'party': r['POLY_NM'], 'terms': r['REELE_GBN_NM'], 'cd': r.get('MONA_CD'),
+               # 공개 사이트는 키 없이 이 스냅샷만 본다. 의원실 공개 연락처·위원회·생일까지 여기 담는다
+               'tel': r.get('TEL_NO'), 'room': r.get('ASSEM_ADDR'), 'mail': r.get('E_MAIL'),
+               'cmit': r.get('CMIT_NM'), 'birth': r.get('BTH_DATE'), 'lunar': r.get('BTH_GBN_NM'),
+               'sex': r.get('SEX_GBN_NM')}
+        if re.search(r'특별시|광역시|특별자치', r['__pre']):
+            new['sido'] = r['__pre']         # 행정구역이 개편되면 API 표기를 따른다
+        for k, v in new.items():
+            if v and m.get(k) != v:
+                changes.append(f"{m['district']} {k}: {m.get(k)} → {v}")
+                m[k] = v
+
+    hit = len(members) - len(missed)
+    print(f'매칭 {hit}/{len(members)}')
+    print('못 붙은 선거구:', ', '.join(missed) or '없음')
+    print(f'바뀐 항목 {len(changes)}건')
+    for c in changes[:40]:
+        print('  ', c)
+    if len(changes) > 40:
+        print(f'   ... 외 {len(changes) - 40}건')
+
+    if hit / len(members) < 0.9:
+        sys.exit('매칭률이 90% 미만이라 저장하지 않는다. 선거구 표기 규칙이 바뀌었는지 확인할 것.')
+    if dry:
+        print('\n--dry 이므로 저장하지 않음')
+        return
+    OUT.write_text(json.dumps(members, ensure_ascii=False, indent=0), encoding='utf-8')
+    print(f'\n{OUT} 저장됨')
+
+
+main()
