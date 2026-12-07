@@ -143,6 +143,7 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .st{padding:2px 8px;border-radius:7px;font-size:12.5px;font-weight:600}
 .st.wait{background:var(--bg);color:var(--ink-2)}
 .st.pass{background:var(--blue-soft);color:#1B64DA}
+.st.hot{background:#FFF1E6;color:#C2410C}
 .st.end{background:var(--bg);color:var(--ink-3)}
 
 /* 목록 안 검색 + 쪽 번호: 한 줄, 좁으면 검색창이 위로 */
@@ -250,6 +251,14 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 #issues .intro{position:sticky;top:20px;background:var(--card);border-radius:28px;padding:32px}
 #issues .intro h2{font-size:30px;font-weight:800;line-height:1.3;letter-spacing:-.035em;text-wrap:balance}
 #issues .intro p{margin-top:14px;color:var(--ink-2);font-size:16px}
+.steps{list-style:none;padding:0;margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.steps{counter-reset:st}
+.steps li{counter-increment:st;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--bg);font-size:14px;font-weight:600;color:var(--ink-3)}
+.steps li::before{content:counter(st);font-size:12px;font-weight:800;opacity:.7}
+.steps li[aria-current]{background:var(--blue);color:#fff}
+.steps li small{font-size:11.5px;font-weight:600;opacity:.85}
+#issues .intro .stepnote{margin-top:14px;font-size:14.5px;line-height:1.65}
+#issues .intro .stepnote b{color:var(--ink);font-weight:700}
 #issues .intro .when{margin-top:20px;padding:14px 16px;border-radius:16px;background:var(--bg);font-size:14px}
 #issues .list{background:var(--card);border-radius:28px;padding:12px 32px 24px}
 .rank{list-style:none;padding:0}
@@ -302,6 +311,10 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
     <div class="intro">
       <h2>지금 국민 의견이 몰린 법안</h2>
       <p>국회가 법을 만들기 전 의견을 받는 '입법예고' 중인 법안 가운데, 의견이 많이 달린 순서예요. 누르면 내용을 읽고 직접 의견을 낼 수 있어요.</p>
+      <ol class="steps" aria-label="법안이 법이 되기까지">
+        <li>발의</li><li aria-current="step">입법예고<small>지금 여기</small></li><li>위원회 심사</li><li>본회의 표결</li><li>공포</li>
+      </ol>
+      <p class="stepnote">그래서 이 법안들은 <b>아직 표결 전</b>이에요. 국회의원 화면의 <b>표결</b> 탭에는 본회의 표결을 마친 법안만 나오고, 이 법안들은 발의한 의원의 <b>대표발의·공동발의</b> 탭에서 볼 수 있어요.</p>
       <p class="when" id="hotwhen">불러오는 중…</p>
     </div>
     <div class="list" id="hotlist"></div>
@@ -393,6 +406,7 @@ function loadAll(m) {
   const done = () => { if (current() === m) renderPanel(); };   // 그사이 다른 의원을 눌렀으면 그리지 않는다
 
   if (!m.cd) { a.votes = null; a.co = null; a.bills = null; return done(); }
+  loadHot().then(done);   // 발의 목록에 '입법예고 중' 표시를 붙이려고
   necP ||= getJSON('data/nec.json');
   necP.then(N => { a.nec = N && N[m.cd]; }).then(done);
   votesP ||= getJSON('data/votes.json');
@@ -596,7 +610,7 @@ function panelHTML(m) {
     if (a.votes === undefined) return wait;
     if (!a.votes) return '<p class="muted">표결 자료가 없어요.</p>';
     // 언제까지 반영됐는지는 막대 위 한 줄로 (아래에 두면 한 화면을 넘친다)
-    return (a.votes.at ? '<p class="note top">' + esc(a.votes.at) + ' 표결까지</p>' : '') +
+    return '<p class="note top">본회의 표결을 마친 법안만' + (a.votes.at ? ' · ' + esc(a.votes.at) + '까지' : '') + '</p>' +
       votesHTML(a.votes.bills, a.votes.code, sel.only, sel.page, sel.q);
   }
   if (sel.tab === 'bills') {
@@ -652,7 +666,10 @@ const footHTML = (q, page, pages, what = '법안 이름') =>
 const noHit = q => '<p class="muted">‘' + esc(q) + '’ 이(가) 들어간 법안이 없어요.</p>';
 
 // 발의 법안 목록. 상태가 비어 있으면 아직 처리되지 않은 것(심사 중)이다
+// 입법예고 중 의견 많은 법안 {의안ID: 의견 수}. hot.json을 받으면 채운다
+let HOT = new Map();
 const billState = r => {
+  if (HOT.has(r.BILL_ID)) return ['입법예고 중 · 의견 ' + HOT.get(r.BILL_ID).toLocaleString('ko-KR') + '건', 'hot'];
   const s = r.PROC_RESULT || '';
   if (!s) return ['심사 중', 'wait'];
   if (/가결/.test(s)) return [s, 'pass'];
@@ -873,6 +890,10 @@ function hotHTML(h) {
 }
 
 let hotP = null;
+const loadHot = () => hotP ||= getJSON('data/hot.json').then(h => {
+  HOT = new Map(((h && h.items) || []).map(x => [x[0], x[3]]));
+  return h;
+});
 document.querySelector('.views').onclick = e => {
   const b = e.target.closest('button[data-view]');
   if (!b) return;
@@ -881,7 +902,7 @@ document.querySelector('.views').onclick = e => {
   document.getElementById('issues').hidden = !issues;
   document.getElementById('mapview').hidden = issues;
   if (!issues) setMode(b.dataset.view === 'local' ? 'local' : 'mp');
-  if (issues && !hotP) hotP = getJSON('data/hot.json').then(h => {
+  if (issues) loadHot().then(h => {
     document.getElementById('hotlist').innerHTML = hotHTML(h);
     document.getElementById('hotwhen').textContent = h ? h.at + ' 기준 · 매일 아침 갱신' : '';
   });

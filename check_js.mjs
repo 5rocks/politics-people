@@ -42,10 +42,10 @@ const areas = {
                      {name: '이순신', party: '더불어민주당', terms: '3선', district: '수원시 병',
                       sido: '경기도', photo: PIC}],
 };
-const {select, drawCover, billsHTML, votesHTML, pagerHTML, newsHTML, hotHTML} = new Function(
+const {select, drawCover, billsHTML, votesHTML, pagerHTML, newsHTML, hotHTML, setHot} = new Function(
   'document', 'svg', 'byArea', 'byDistrict', 'paths', 'innerWidth',
   cut('const CSS_VAR', '// 2013년') + cut('/* ---------- 선택', '/* ---------- 검색') +
-  '; return {select, drawCover, billsHTML, votesHTML, pagerHTML, newsHTML, hotHTML};')(doc, svgStub, areas, {}, {}, 1440);
+  '; return {select, drawCover, billsHTML, votesHTML, pagerHTML, newsHTML, hotHTML, setHot: m => { HOT = m; }};')(doc, svgStub, areas, {}, {}, 1440);
 
 const has = (label, ...needles) => {
   for (const n of needles) check(box.innerHTML.includes(n), `${label} → 없음: ${n}`);
@@ -146,6 +146,12 @@ console.log('전국 현황 복귀: 정상');
   check(h.includes('2,451') && h.includes('&lt;가&gt;법') && h.includes('홍길동의원 등 10인 · 보건복지위원회') && h.includes('lgsltPaId=PRC_A1') && h.includes('2026-12-08 기준'), '의견 많은 법안 목록');
   check(hotHTML(null).includes('자료가 없어요'), '의견 많은 법안 없음');
   console.log('의견 많은 법안: 의견 수 · 이스케이프 · 링크 · 없음');
+  // 의원 발의 목록: 입법예고 중 의견 많은 법안이면 상태 대신 '입법예고 중 · 의견 N건'
+  setHot(new Map([[rows[0].BILL_ID, 2451]]));
+  h = billsHTML(rows, 6, 1);
+  check(h.includes('class="st hot">입법예고 중 · 의견 2,451건'), '발의 목록에 입법예고 표시');
+  setHot(new Map());
+  console.log('발의 목록 입법예고 표시: 정상');
 }
 
 // ── 지도 크기 조절 ──────────────────────────────────────────
