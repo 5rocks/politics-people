@@ -247,11 +247,15 @@ def nec_winners(sg, code):
 
 def collect_local():
     """2026-06-03 지방선거 당선인 → data/local.json
-    {"el": 선거, "people": [[직함, 이름, 정당, 득표율, 득표수, 학력, [경력]], ...],
+    {"el": 선거, "people": [[직함, 이름, 정당, 득표율, 득표수, 학력, [경력], 사진 있으면 후보ID], ...],
      "sido": {시도코드: people 번호}, "sgg": {지도 지역 키: [people 번호, ...]}}
 
     지도 지역(sgg.json 251곳)은 2013년 경계라 일반구로 쪼개져 있다(수원시권선구 등). 시장은 그 구들 모두에 붙인다.
     세종·제주는 기초단체장을 뽑지 않아 시·도지사만 있다. 당선 뒤 사퇴·보궐은 반영되지 않는다.
+
+    사진: 선관위 선거통계시스템의 후보 사진(작은 것, 약 340x400) → data/local_photos/<후보ID>.jpg
+    선관위는 http로만 주고 GitHub Pages는 https라 직접 걸면 브라우저가 막는다. 그래서 받아 둔다.
+    주소의 Gsg 코드는 API에 없어 선거통계시스템의 선거구 목록(json)에서 얻는다: 종로구 4110100 → Gsg1101.
     """
     SG = '20260603'
     members = json.loads(OUT.read_text(encoding='utf-8'))
@@ -260,13 +264,50 @@ def collect_local():
         codes.setdefault(m['sido'], set()).add(m['code'])   # 전남광주통합특별시는 24, 36 둘
     people, sido, sgg = [], {}, {}
 
-    def add(title, i):
+    NEC_SITE = 'http://info.nec.go.kr/'
+
+    def nec_json(path):
+        req = urllib.request.Request(NEC_SITE + path, headers={'User-Agent': UA, 'Referer': NEC_SITE})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)['jsonResult']['body']
+    # 시도 코드: 시·도지사 선거(3) 목록에만 있는 곳(세종·제주)이 있어 둘을 합친다
+    cities = {c['NAME']: str(c['CODE']) for e in (3, 4)
+              for c in nec_json(f'bizcommon/selectbox/selectbox_cityCodeBySgJson.json?electionId=00{SG}&electionCode={e}')}
+    gsg = {}                                    # (시도, 구시군) → 사진 주소의 Gsg 코드
+    for name, cc in cities.items():
+        if name in ('세종특별자치시', '제주특별자치도'):
+            continue                            # 기초단체장 선거가 없다
+        for g in nec_json(f'bizcommon/selectbox/selectbox_getSggCityCodeJson.json?electionId=00{SG}&electionCode=4&cityCode={cc}'):
+            gsg[(name, g['NAME'].replace(' ', ''))] = g['CODE'][1:5]
+    PHOTOS_DIR = DATA / 'local_photos'
+    PHOTOS_DIR.mkdir(exist_ok=True)
+
+    def photo(i, tries):
+        """받은 적 있으면 그대로 쓴다. 이미지가 아니면(없는 코드면 html 오류 화면) 다음 코드를 시도한다"""
+        hb, out = i['huboid'], PHOTOS_DIR / f"{i['huboid']}.jpg"
+        if out.exists():
+            return hb
+        for code in dict.fromkeys(filter(None, tries)):
+            req = urllib.request.Request(f'{NEC_SITE}photo_{SG}/Gsg{code}/Hb{hb}/gicho/thumbnail.{hb}.JPG', headers={'User-Agent': UA})
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    body = r.read()
+            except Exception:
+                continue
+            if body[:3] == bytes([0xFF, 0xD8, 0xFF]):    # JPEG
+                out.write_bytes(body)
+                return hb
+        return None
+
+    def add(title, i, tries):
         people.append([title, i['name'], i['jdName'], i['dugyul'], int(i['dugsu'] or 0), i['edu'],
-                       [c for c in (i['career1'], i['career2']) if c]])
+                       [c for c in (i['career1'], i['career2']) if c], photo(i, tries)])
         return len(people) - 1
 
     for i in nec_winners(SG, 3):
-        n = add(i['sdName'] + ('지사' if i['sdName'].endswith('도') else '장'), i)
+        # 통합특별시처럼 목록에 없는 시도는 옛 시도 코드들을 차례로 시도한다
+        n = add(i['sdName'] + ('지사' if i['sdName'].endswith('도') else '장'), i,
+                [cities.get(i['sdName'])] + list(cities.values()))
         for c in codes.get(i['sdName']) or sys.exit(f"시도 코드를 모르는 곳: {i['sdName']}"):
             sido[c] = n
 
@@ -280,7 +321,7 @@ def collect_local():
     for i in nec_winners(SG, 4):
         w = i['sggName'].replace(' ', '')        # wiwName은 '수원시팔달구'처럼 한 구만 줄 때가 있다
         olds = INCHEON.get(w, [w]) if i['sdName'] == '인천광역시' else [w]
-        n = add(w + {'구': '청장', '군': '수'}.get(w[-1], '장'), i)
+        n = add(w + {'구': '청장', '군': '수'}.get(w[-1], '장'), i, [gsg.get((i['sdName'], w))])
         hit = [k for k in regions if k[:2] in codes.get(i['sdName'], ())
                and any(k[2:] == o or (o.endswith('시') and k[2:].startswith(o)) for o in olds)]   # 시 → 그 시의 일반구들
         if not hit:
@@ -288,6 +329,8 @@ def collect_local():
         for k in hit:
             sgg.setdefault(k, []).append(n)
     left = [k for k in regions if k not in sgg and k[:2] not in ('29', '39')]
+    nophoto = [p[0] + ' ' + p[1] for p in people if not p[7]]
+    print(f'사진 {len(people) - len(nophoto)}/{len(people)}', '· 없음:', ', '.join(nophoto) or '없음')
     print(f'시·도지사 {len(sido)}개 코드 · 시장·군수·구청장 {len(people) - len(set(sido.values()))}명 → 지도 {len(sgg)}/{len(regions)}곳')
     if unused or left:
         sys.exit(f'못 붙은 당선인: {unused} / 단체장 없는 지역: {left}')

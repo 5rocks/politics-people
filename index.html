@@ -231,7 +231,9 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .local>.lnote{margin:0 4px}
 .lcard{background:var(--card);border-radius:24px;padding:20px 24px}
 .lhead{display:flex;align-items:center;gap:16px}
-.lhead .mono{flex:none;width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:var(--pc);color:#fff;font-size:26px;font-weight:800}
+.lhead .mono{position:relative;flex:none;width:84px;height:100px;border-radius:20px;overflow:hidden;display:grid;place-items:center;background:var(--pc);color:#fff;font-size:30px;font-weight:800;
+  box-shadow:inset 0 -5px 0 var(--pc)}
+.lhead .mono img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;border-bottom:5px solid var(--pc)}
 .lcard .region{font-size:14.5px;font-weight:600;color:var(--ink-2);line-height:1.4}
 .lcard h2{font-size:clamp(24px,2.2vw,28px);font-weight:700;letter-spacing:-.035em;line-height:1.2}
 .lcard .chip{margin-top:6px}
@@ -769,8 +771,9 @@ function drawCover(members) {
 }
 
 /* ---------- 시장·도지사 (refresh.py --local, 선관위 당선인) ----------
-   같은 지도를 시장·군수·구청장의 정당색으로 다시 칠한다. 사진은 API에 없어 이름 첫 글자로 대신한다.
-   local.people: [직함, 이름, 정당, 득표율, 득표수, 학력, [경력]] · sgg: {지역 키: [번호]} · sido: {시도코드: 번호} */
+   같은 지도를 시장·군수·구청장의 정당색으로 다시 칠한다. 사진은 선관위 후보 사진(refresh.py가 받아 둠),
+   없으면 이름 첫 글자.
+   local.people: [직함, 이름, 정당, 득표율, 득표수, 학력, [경력], 사진ID] · sgg: {지역 키: [번호]} · sido: {시도코드: 번호} */
 let mode = 'mp', local = null;
 const headsOf = k => local ? (local.sgg[k] || []).map(i => local.people[i]) : [];
 const govOf = k => local && local.people[local.sido[k.slice(0, 2)]];
@@ -816,7 +819,9 @@ function headHTML(h) {
     ['경력', h[6].length && h[6].map(esc).join('<br>')],
   ].filter(f => f[1]);
   return '<article class="lcard" style="--pc:' + color(h[2]) + '">' +
-    '<div class="lhead"><span class="mono" aria-hidden="true">' + esc(h[1].slice(0, 1)) + '</span>' +
+    '<div class="lhead"><span class="mono" aria-hidden="true">' + esc(h[1].slice(0, 1)) +
+      (h[7] ? '<img src="data/local_photos/' + esc(h[7]) + '.jpg" alt="" width="84" height="100" loading="lazy" decoding="async" onerror="this.remove()">' : '') +
+      '</span>' +
       '<div><div class="region">' + esc(h[0]) + '</div><h2>' + esc(h[1]) + '</h2>' +
       '<div class="chip"><i></i>' + esc(h[2]) + '</div></div></div>' +
     '<dl class="facts">' + facts.map(f => '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>').join('') + '</dl></article>';
