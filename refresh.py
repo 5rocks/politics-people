@@ -344,14 +344,15 @@ PAL = 'https://pal.assembly.go.kr/napal/lgsltpa/lgsltpaOngoing/'
 
 
 def collect_hot():
-    """국회입법예고에서 진행 중인 법안을 의견 수 많은 순으로 10건 → data/hot.json
-    {"at": 모은 날, "items": [[의안ID, 법안명(발의자), 소관위, 의견 수], ...]}
+    """국회입법예고에서 진행 중인 법안 → data/hot.json
+    {"at": 모은 날, "items": 의견 많은 10건 [[의안ID, 법안명(발의자), 소관위, 의견 수], ...],
+     "all": {의안ID: 의견 수} 진행 중 전부 — 의원 화면에서 '입법예고 중' 표시·거르기에 쓴다}
 
     '논란'을 우리가 판단하지 않는다. 국회 사이트가 세는 의견 수(찬반 구분 없음)만 그대로 옮긴다.
     OpenAPI(nknalejkafmvgzmpt)에는 의견 수가 없어 목록 화면을 읽는다.
     """
     import datetime, html
-    page = get(PAL + 'list.do?sortCol=OPN_CNT&sortGbn=DESC&pageUnit=10')
+    page = get(PAL + 'list.do?sortCol=OPN_CNT&sortGbn=DESC&pageUnit=1000')   # 진행 중은 수백 건이라 한 쪽에 다 온다
     rows = []
     for tr in re.findall(r'<tr[^>]*>(.*?)</tr>', page, re.S):   # 줄 단위로 끊어야 칸이 옆 줄과 섞이지 않는다
         name = re.search(r'lgsltPaId=(PRC_\w+)"\s*class="board_subject">([^<]+)</a>', tr)
@@ -362,9 +363,10 @@ def collect_hot():
     if len(rows) < 5:
         sys.exit(f'입법예고 목록을 {len(rows)}건밖에 못 읽었다. 화면 구조가 바뀌었는지 확인할 것.')
     items = [[i, html.unescape(n).strip(), c.strip(), int(o.replace(',', ''))] for i, n, c, o in rows]
-    HOT.write_text(json.dumps({'at': datetime.date.today().isoformat(), 'items': items},
+    HOT.write_text(json.dumps({'at': datetime.date.today().isoformat(), 'items': items[:10],
+                               'all': {i[0]: i[3] for i in items}},
                               ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    print(f'{HOT} 저장됨 ({len(items)}건, 최다 의견 {items[0][3]:,})')
+    print(f'{HOT} 저장됨 (진행 중 {len(items)}건, 최다 의견 {items[0][3]:,})')
 
 
 def main():

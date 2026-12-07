@@ -152,6 +152,19 @@ console.log('전국 현황 복귀: 정상');
   check(h.includes('class="st hot">입법예고 중 · 의견 2,451건'), '발의 목록에 입법예고 표시');
   setHot(new Map());
   console.log('발의 목록 입법예고 표시: 정상');
+  // 표결 탭 '입법예고 중' 거르기: 아직 표결 전인 이 의원 법안을 의견 수와 함께
+  {
+    const nb = [[{BILL_ID: 'PRC_N1', BILL_NAME: '<예고>법', COMMITTEE: '보건복지위원회'}, '대표발의']];
+    let v = votesHTML(vb, 'YN-X', '', 1, '', nb);
+    check(v.includes('data-v="P"') && v.includes('입법예고 중 <b class="num">1</b>'), '표결 탭에 입법예고 버튼');
+    setHot(new Map([['PRC_N1', 1234]]));
+    v = votesHTML(vb, 'YN-X', 'P', 1, '', nb);
+    check(v.includes('의견 1,234건') && v.includes('&lt;예고&gt;법') && v.includes('lgsltPaId=PRC_N1') && v.includes('대표발의 · 보건복지위원회') && !v.includes('가법'), '입법예고 거르기 목록');
+    check(votesHTML(vb, '', '', 1, '', nb).includes('data-v="P"'), '표결 기록 없어도 입법예고는 보임');
+    check(!votesHTML(vb, 'YN-X', '', 1).includes('data-v="P"'), '입법예고 없으면 버튼 숨김');
+    setHot(new Map());
+    console.log('표결 탭 입법예고 거르기: 정상');
+  }
 }
 
 // ── 지도 크기 조절 ──────────────────────────────────────────

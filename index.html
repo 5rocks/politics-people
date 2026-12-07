@@ -166,7 +166,7 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .pager button:disabled{opacity:.3;cursor:default}
 
 /* 표결: 정당색(빨강·파랑)과 헷갈리지 않게 찬반은 파랑/먹색, 기권·불참은 회색 단계로 */
-.vY{background:var(--blue)} .vN{background:#333D4B} .vA{background:#B0B8C1} .vX{background:#E5E8EB}
+.vY{background:var(--blue)} .vN{background:#333D4B} .vA{background:#B0B8C1} .vX{background:#E5E8EB} .vP{background:#FB923C}
 .vbar{flex:none;display:flex;height:10px;border-radius:99px;overflow:hidden;gap:2px}
 .vtabs{flex:none;display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .vtabs button{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:0;border-radius:9px;background:var(--bg);
@@ -691,7 +691,7 @@ function panelHTML(m) {
     if (!a.votes) return '<p class="muted">표결 자료가 없어요.</p>';
     // 언제까지 반영됐는지는 막대 위 한 줄로 (아래에 두면 한 화면을 넘친다)
     return '<p class="note top">본회의 표결을 마친 법안만' + (a.votes.at ? ' · ' + esc(a.votes.at) + '까지' : '') + '</p>' +
-      votesHTML(a.votes.bills, a.votes.code, sel.only, sel.page, sel.q);
+      votesHTML(a.votes.bills, a.votes.code, sel.only, sel.page, sel.q, noticeOf(a));
   }
   if (sel.tab === 'bills') {
     if (a.bills === undefined) return wait;
@@ -746,8 +746,11 @@ const footHTML = (q, page, pages, what = '법안 이름') =>
 const noHit = q => '<p class="muted">‘' + esc(q) + '’ 이(가) 들어간 법안이 없어요.</p>';
 
 // 발의 법안 목록. 상태가 비어 있으면 아직 처리되지 않은 것(심사 중)이다
-// 입법예고 중 의견 많은 법안 {의안ID: 의견 수}. hot.json을 받으면 채운다
+// 입법예고 중인 법안 {의안ID: 의견 수}. hot.json을 받으면 채운다
 let HOT = new Map();
+// 이 의원이 대표·공동발의한 법안 중 지금 입법예고 중인 것, 의견 많은 순 → [[법안, '대표발의'|'공동발의'], ...]
+const noticeOf = a => [...(a.bills || []).map(r => [r, '대표발의']), ...(a.co || []).map(r => [r, '공동발의'])]
+  .filter(([r]) => HOT.has(r.BILL_ID)).sort((x, y) => HOT.get(y[0].BILL_ID) - HOT.get(x[0].BILL_ID));
 const billState = r => {
   if (HOT.has(r.BILL_ID)) return ['입법예고 중 · 의견 ' + HOT.get(r.BILL_ID).toLocaleString('ko-KR') + '건', 'hot'];
   const s = r.PROC_RESULT || '';
@@ -774,27 +777,36 @@ function billsHTML(rows, total, page, q = '') {
 
 // 본회의 표결. code는 bills와 같은 순서의 한 글자 표: Y 찬성 · N 반대 · A 기권 · X 불참 · - 그때 의원 아님
 const VOTE = {Y: '찬성', N: '반대', A: '기권', X: '불참'};
-function votesHTML(bills, code, only, page, q = '') {
+// notice: 아직 표결 전인 입법예고 법안(noticeOf). 'P'로 거르면 표결 대신 이 목록을 보여 준다
+function votesHTML(bills, code, only, page, q = '', notice = []) {
   const mine = [];
   for (let i = 0; i < code.length; i++) if (VOTE[code[i]]) mine.push([bills[i], code[i]]);
-  if (!mine.length) return '<p class="muted">22대 국회 본회의 표결 기록이 없어요.</p>';
+  if (!mine.length && !notice.length) return '<p class="muted">22대 국회 본회의 표결 기록이 없어요.</p>';
   const n = {Y: 0, N: 0, A: 0, X: 0};
   for (const [, c] of mine) n[c]++;
-  const list = findIn(only ? mine.filter(x => x[1] === only) : mine, x => x[0][1], q);
+  const P = only === 'P';
+  const list = P ? findIn(notice, x => x[0].BILL_NAME, q) : findIn(only ? mine.filter(x => x[1] === only) : mine, x => x[0][1], q);
   return '<div class="vbar" aria-hidden="true">' + 'YNAX'.split('').map(c =>
       n[c] ? '<span class="v' + c + '" style="flex:' + n[c] + '"></span>' : '').join('') + '</div>' +
     '<div class="vtabs" role="group" aria-label="표결 결과로 거르기">' +
       '<button type="button" data-v="" aria-pressed="' + !only + '">전체 <b class="num">' + mine.length + '</b></button>' +
       'YNAX'.split('').map(c => '<button type="button" data-v="' + c + '" aria-pressed="' + (only === c) + '">' +
         '<i class="v' + c + '"></i>' + VOTE[c] + ' <b class="num">' + n[c] + '</b></button>').join('') +
+      (notice.length ? '<button type="button" data-v="P" aria-pressed="' + P + '"><i class="vP"></i>입법예고 중 <b class="num">' + notice.length + '</b></button>' : '') +
     '</div>' +
-    '<div id="plist">' + (q ? '<p class="sum">‘' + esc(q) + '’ 검색 <b class="num">' + list.length + '</b>건</p>' : '') +
+    '<div id="plist">' + (q ? '<p class="sum">‘' + esc(q) + '’ 검색 <b class="num">' + list.length + '</b>건</p>'
+      : P ? '<p class="sum">아직 표결 전이에요. 누르면 국회입법예고에서 의견을 낼 수 있어요.</p>' : '') +
     (q && !list.length ? noHit(q) : '') +
+    (P ? '<ol>' + pageOf(list, page).map(([r, role]) =>
+      '<li><a href="' + esc(palUrl(r.BILL_ID)) + '" target="_blank" rel="noopener">' + esc(r.BILL_NAME) + '</a>' +
+      '<span class="meta"><span class="st hot">의견 ' + HOT.get(r.BILL_ID).toLocaleString('ko-KR') + '건</span>' +
+      role + (r.COMMITTEE ? ' · ' + esc(r.COMMITTEE) : '') + '</span></li>').join('') + '</ol></div>' +
+      footHTML(q, page, Math.ceil(list.length / PER)) :
     '<ol>' + pageOf(list, page).map(([b, c]) =>
       '<li><a href="https://likms.assembly.go.kr/bill/billDetail.do?billId=' + esc(b[0]) + '" target="_blank" rel="noopener">' +
         esc(b[1]) + '</a><span class="meta"><span class="vote v' + c + '">' + VOTE[c] + '</span>' +
         esc(b[2] || '') + (b[3] ? ' · ' + esc(b[3]) : '') + '</span></li>').join('') + '</ol></div>' +
-    footHTML(q, page, Math.ceil(list.length / PER));
+    footHTML(q, page, Math.ceil(list.length / PER)));
 }
 
 // 뉴스. 기사를 모아 다시 싣지 않는다(구글 뉴스 약관 · 언론사 저작권). 포털 검색으로 보낸다
@@ -980,7 +992,7 @@ const loadWiki = () => wikiP ||= fetch('wiki.html', {cache: 'no-cache'}).then(r 
   if (dots) dots.innerHTML = Array.from({length: 300}, (_, i) => '<i class="' + (i < 254 ? 'a' : 'b') + '"></i>').join('');
 }).catch(() => { wikiP = null; document.getElementById('wiki').innerHTML = '<p class="hot-empty">백과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>'; });
 const loadHot = () => hotP ||= getJSON('data/hot.json').then(h => {
-  HOT = new Map(((h && h.items) || []).map(x => [x[0], x[3]]));
+  HOT = new Map(h && h.all ? Object.entries(h.all) : ((h && h.items) || []).map(x => [x[0], x[3]]));
   return h;
 });
 document.querySelector('.views').onclick = e => {
