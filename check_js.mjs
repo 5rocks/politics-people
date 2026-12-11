@@ -148,12 +148,17 @@ console.log('전국 현황 복귀: 정상');
   check(h.includes('query=%22%EA%B9%80%EC%9B%90%EC%9D%B4%22%20%EC%9D%98%EC%9B%90') && h.includes('네이버') && !h.includes('<ol>'), '뉴스 → 포털 링크만');
   console.log('뉴스: 포털 링크만');
   // 의견 많은 법안: 의견 수 천 단위 쉼표 · 이스케이프 · 국회입법예고 링크 · 자료 없음
-  const ppl = [{name: '홍길동', party: '국민의힘', district: '수원시 을'}, {name: '박지원', party: 'A'}, {name: '박지원', party: 'B'}];
+  const ppl = [{name: '홍길동', party: '국민의힘', district: '수원시 을', cd: 'H1'}, {name: '박지원', party: 'A', cd: 'PA'}, {name: '박지원', party: 'B', cd: 'PB'}];
   h = hotHTML({at: '2026-12-08', items: [['PRC_A1', '<가>법 (홍길동ㆍ김비례의원 등 10인)', '보건복지위원회', 2451]]}, ppl);
   check(h.includes('2,451') && h.includes('&lt;가&gt;법') && h.includes('lgsltPaId=PRC_A1') && h.includes('2026-12-08 기준'), '의견 많은 법안 목록');
-  check(h.includes('data-mp="홍길동"') && h.includes('국민의힘 · 수원시 을') && h.includes('<span class="mp">김비례</span>') &&
+  check(h.includes('data-mp="H1"') && h.includes('국민의힘 · 수원시 을') && h.includes('<span class="mp">김비례</span>') &&
         h.includes('대표발의 · 함께 10인') && h.includes('>보건복지위원회<'), '발의 의원 칩 (아는 의원=버튼, 모르는 이름=글자만)');
   check(!hotHTML({at: '', items: [['X', 'a법 (박지원의원 등 10인)', '', 1]]}, ppl).includes('data-mp'), '동명이인은 지도 연결 안 함');
+  // 제안자 목록 보기: 전부 칩, 동명이인은 정당으로 가림, 목록에 없으면 안 그림
+  h = hotHTML({at: '', items: [['X', 'a법 (박지원의원 등 3인)', '', 1, [['박지원', 'B'], ['홍길동', '국민의힘'], ['<나>', '무소속']]]]}, ppl);
+  check(h.includes('제안자 목록 보기 <span class="num">3명') && (h.match(/data-mp="PB"/g) || []).length === 2 && !h.includes('data-mp="PA"') &&
+        h.includes('data-mp="H1"') && h.includes('&lt;나&gt;'), '제안자 목록 (전부 칩 · 동명이인은 정당으로)');
+  check(!hotHTML({at: '', items: [['X', 'a법 (홍길동의원 등 3인)', '', 1]]}, ppl).includes('ppsr'), '제안자 목록 없으면 안 그림');
   check(hotHTML({at: '', items: [['X', 'a법 (정부)', '', 1]]}, ppl).includes('>정부<') || hotHTML({at: '', items: [['X', 'a법 (정부)', '', 1]]}, ppl).includes('정부'), '정부 제출');
   check(hotHTML(null, []).includes('자료가 없어요'), '의견 많은 법안 없음');
   console.log('의견 많은 법안: 의견 수 · 이스케이프 · 링크 · 없음');

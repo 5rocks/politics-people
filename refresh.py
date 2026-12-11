@@ -389,7 +389,7 @@ PAL = 'https://pal.assembly.go.kr/napal/lgsltpa/lgsltpaOngoing/'
 
 def collect_hot():
     """국회입법예고에서 진행 중인 법안 → data/hot.json
-    {"at": 모은 날, "items": 의견 많은 10건 [[의안ID, 법안명(발의자), 소관위, 의견 수], ...],
+    {"at": 모은 날, "items": 의견 많은 10건 [[의안ID, 법안명(발의자), 소관위, 의견 수, 제안자 [[이름, 정당], ...]], ...],
      "all": {의안ID: 의견 수} 진행 중 전부 — 의원 화면에서 '입법예고 중' 표시·거르기에 쓴다}
 
     '논란'을 우리가 판단하지 않는다. 국회 사이트가 세는 의견 수(찬반 구분 없음)만 그대로 옮긴다.
@@ -407,10 +407,39 @@ def collect_hot():
     if len(rows) < 5:
         sys.exit(f'입법예고 목록을 {len(rows)}건밖에 못 읽었다. 화면 구조가 바뀌었는지 확인할 것.')
     items = [[i, html.unescape(n).strip(), c.strip(), int(o.replace(',', ''))] for i, n, c, o in rows]
+    old = {x[0]: x[4] for x in json.loads(HOT.read_text(encoding='utf-8'))['items'] if len(x) > 4} if HOT.exists() else {}
+    add_proposers(items[:10], old, 4)
     HOT.write_text(json.dumps({'at': datetime.date.today().isoformat(), 'items': items[:10],
                                'all': {i[0]: i[3] for i in items}},
                               ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(f'{HOT} 저장됨 (진행 중 {len(items)}건, 최다 의견 {items[0][3]:,})')
+
+
+PPSR = 'https://likms.assembly.go.kr/bill/bi/popup/billProposer.do?billId='
+
+
+def proposers(bill_id):
+    """의안 화면의 '제안자 목록 보기'(likms 팝업) → [[이름, 정당], ...] 대표발의부터. 키 필요 없음.
+    한 쪽에 14명이라 새 이름이 안 나올 때까지 쪽을 넘긴다. 의원이 낸 안건이 아니면 []."""
+    out = []
+    for page in range(1, 40):
+        got = re.findall(r'<p>([^<]+)</p>\s*<p>[^<]*</p>\s*<p class="jdang">([^<]*)</p>', get(f'{PPSR}{bill_id}&page={page}'))
+        new = [[n.strip(), p.strip()] for n, p in got if [n.strip(), p.strip()] not in out]
+        if not new:
+            break
+        out += new
+    return out
+
+
+def add_proposers(items, old, at):
+    """item[at]에 제안자 목록을 붙인다. 제안자는 바뀌지 않으니 old(이전 파일의 {의안ID: 목록})에 있으면 다시 받지 않는다."""
+    todo = [x[0] for x in items if not old.get(x[0])]
+    with ThreadPoolExecutor(4) as pool:
+        old.update(zip(todo, pool.map(proposers, todo)))
+    for x in items:
+        del x[at:]
+        x.append(old[x[0]])
+    print(f'제안자 목록: {sum(1 for x in items if x[at])}/{len(items)}건 (새로 받음 {len(todo)})')
 
 
 MAJOR = DATA / 'major.json'
@@ -419,7 +448,7 @@ MAJOR_KIND = {'탄핵소추안': '탄핵소추안', '해임건의안': '해임�
 
 
 def collect_major(key):
-    """사람을 두고 국회가 표결하는 안건 → data/major.json  {"at": 최근 처리일, "items": [[의안ID, 의안명, 날짜, 결과, 종류], ...최신순]}
+    """사람을 두고 국회가 표결하는 안건 → data/major.json  {"at": 최근 처리일, "items": [[의안ID, 의안명, 날짜, 결과, 종류, 찬반 수, 제안자 [[이름, 정당], ...]], ...최신순]}
 
     처리된 것은 '본회의 처리안건_기타'(nbslryaradshbpbpm): 날짜 = 본회의 처리일.
     아직 처리 안 된 것(결과 '')은 '의안 접수목록'(BILLRCP)에만 있다: 날짜 = 발의일, 의안명에 제안자가 없다.
@@ -435,6 +464,8 @@ def collect_major(key):
             items[r['BILL_ID']] = [r['BILL_ID'], r['BILL_NM'].strip(), r['PPSL_DT'] or '', '', kind(r['BILL_NM'])]
     items = sorted(items.values(), key=lambda x: x[2], reverse=True)
     add_counts(key, items)
+    old = {x[0]: x[6] for x in json.loads(MAJOR.read_text(encoding='utf-8'))['items'] if len(x) > 6} if MAJOR.exists() else {}
+    add_proposers(items, old, 6)
     if not any(x[4] == '탄핵소추안' for x in items):
         sys.exit('탄핵소추안이 하나도 없다. API나 의안명 표기가 바뀌었는지 확인할 것.')
     done = [x[2] for x in items if x[3]]

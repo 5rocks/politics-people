@@ -402,6 +402,12 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 button.mp{cursor:pointer;transition:background .15s}
 button.mp:hover{background:#E5E8EB}
 button.mp::after{content:"지도";margin-left:2px;padding:1px 6px;border-radius:6px;background:#fff;font-size:11.5px;font-weight:700;color:var(--blue)}
+.ppsr{flex-basis:100%;order:1}
+.ppsr summary{width:max-content;cursor:pointer;font-weight:700;color:var(--blue)}
+.ppsr summary .num{font-weight:500;color:var(--ink-3)}
+.ppsr>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:280px;overflow-y:auto}
+.ppsr .mp{font-size:13px;padding:3px 9px 3px 8px}
+.ppsr button.mp::after{display:none}
 .rank .rv{display:flex;align-items:center;gap:10px;margin-top:10px}
 .rank .track{flex:1;max-width:360px;height:8px;border-radius:99px;background:var(--bg);overflow:hidden}
 .rank .track i{display:block;height:100%;border-radius:inherit;background:var(--blue)}
@@ -1079,27 +1085,33 @@ const palUrl = id => 'https://pal.assembly.go.kr/napal/lgsltpa/lgsltpaOngoing/vi
 const ARROW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
 // 막대 길이 = 1위 대비 의견 수
 // 대표발의 의원: '복기왕ㆍ정동만의원 등 41인' → 이름마다 칩. 누르면 그 의원 화면으로(비례대표 포함)
-// 동명이인이 있으면 누구인지 모르니 이름만 둔다
-function sponsorsHTML(who, people) {
+// 동명이인은 정당으로 가린다. 그래도 누구인지 모르거나 지금 의원이 아니면 이름만 둔다
+// short = 제안자 목록 안: 정당·지역은 글자 대신 점 색과 title로
+function mpChip(name, people, party, short) {
+  let same = people.filter(p => p.name === name);
+  if (same.length > 1 && party) same = same.filter(p => p.party === party);
+  if (same.length !== 1) return '<span class="mp"' + (party ? ' title="' + esc(party) + '"' : '') + '>' + esc(name) + '</span>';
+  const p = same[0], where = esc(p.party) + ' · ' + esc(p.district);
+  return '<button type="button" class="mp" data-mp="' + esc(p.cd) + '"' + (short ? ' title="' + where + '"' : '') + '><i style="background:' + color(p.party) + '"></i>' +
+    esc(name) + (short ? '' : '<small>' + where + '</small>') + '</button>';
+}
+// list = refresh.py가 모은 의안의 '제안자 목록 보기' [[이름, 정당], ...] — 펼치면 전부 칩으로
+function sponsorsHTML(who, people, list = []) {
+  const all = list.length ? '<details class="ppsr"><summary>제안자 목록 보기 <span class="num">' + list.length + '명</span></summary><div>' +
+    list.map(([n, p]) => mpChip(n, people, p, true)).join('') + '</div></details>' : '';
   const m = who.match(/^(.+)의원(?:\s*등\s*(\d+)인)?/);   // '박찬대의원ㆍ황운하의원 등 190인'처럼 이름마다 '의원'이 붙기도 한다
-  if (!m) return esc(who);   // 정부 · 위원장 제안 등
-  const chips = m[1].split(/[ㆍ·,]\s*/).map(n => n.replace(/의원$/, '')).map(name => {
-    const same = people.filter(p => p.name === name);
-    return same.length === 1
-      ? '<button type="button" class="mp" data-mp="' + esc(name) + '"><i style="background:' + color(same[0].party) + '"></i>' +
-        esc(name) + '<small>' + esc(same[0].party) + ' · ' + esc(same[0].district) + '</small></button>'
-      : '<span class="mp">' + esc(name) + '</span>';
-  }).join('');
-  return chips + '<span class="rmx">대표발의' + (m[2] ? ' · 함께 ' + m[2] + '인' : '') + '</span>';
+  if (!m) return esc(who) + all;   // 정부 · 위원장 제안 등. 의안명에 제안자가 없는 '표결 전' 탄핵은 목록만
+  const chips = m[1].split(/[ㆍ·,]\s*/).map(n => n.replace(/의원$/, '')).map(name => mpChip(name, people, (list.find(x => x[0] === name) || [])[1])).join('');
+  return chips + '<span class="rmx">대표발의' + (m[2] ? ' · 함께 ' + m[2] + '인' : '') + '</span>' + all;
 }
 function hotHTML(h, people = everyone) {
   if (!h || !h.items.length) return '<p class="hot-empty">지금은 모아 둔 자료가 없어요.</p>';
   const top = h.items[0][3];
-  return '<ol class="rank">' + h.items.map(([id, name, cmit, cnt], i) => {
+  return '<ol class="rank">' + h.items.map(([id, name, cmit, cnt, ppsr], i) => {
     const [title, who] = splitBill(name);
     return '<li><span class="rk num">' + (i + 1) + '</span>' +
       '<div class="rb"><a href="' + esc(palUrl(id)) + '" target="_blank" rel="noopener">' + esc(title) + '</a>' +
-      '<span class="rm">' + sponsorsHTML(who, people) + (cmit ? '<span class="rmx">' + esc(cmit) + '</span>' : '') + '</span>' +
+      '<span class="rm">' + sponsorsHTML(who, people, ppsr) + (cmit ? '<span class="rmx">' + esc(cmit) + '</span>' : '') + '</span>' +
       '<span class="rv"><span class="track"><i style="width:' + Math.max(4, cnt / top * 100).toFixed(1) + '%"></i></span>' +
       '<b class="num">' + cnt.toLocaleString('ko-KR') + '</b><small>의견</small></span></div>' +
       '<a class="go" href="' + esc(palUrl(id)) + '" target="_blank" rel="noopener" aria-label="' + esc(title) + ' 의견 내기">의견 내기' + ARROW + '</a></li>';
@@ -1133,13 +1145,13 @@ function majorHTML(d) {
   const items = d.items.filter(x => x[4] === majorKind);
   return '<div class="mkinds" role="group" aria-label="종류">' + Object.keys(MKIND).filter(k => n[k]).map(k =>
       '<button type="button" data-kind="' + k + '" aria-pressed="' + (k === majorKind) + '">' + MKIND[k] + '<small class="num">' + n[k] + '</small></button>').join('') + '</div>' +
-    '<ol class="rank">' + items.map(([id, name, dt, res, , n]) => {
+    '<ol class="rank">' + items.map(([id, name, dt, res, , n, ppsr = []]) => {
       const [title, who] = splitBill(name);
       const m = title.match(/^(.*)\((.+?)\)\s*\S+$/);   // '대법원장(조희대) 탄핵소추안' → 대법원장 · 조희대
       const [word, cls] = MRES[res] || [res, 'x'];
       return '<li><span class="rk date num">' + esc(dt) + (res ? '' : '<br><small>발의</small>') + '</span>' +
         '<div class="rb"><a href="' + esc(likmsUrl(id)) + '" target="_blank" rel="noopener">' + (m ? esc(m[2]) + ' <span class="who">' + esc(m[1]) + '</span>' : esc(title)) + '</a>' +
-        (who ? '<span class="rm">' + sponsorsHTML(who, everyone) + '</span>' : '') + tallyHTML(res, n) + '</div>' +
+        (who || ppsr.length ? '<span class="rm">' + sponsorsHTML(who, everyone, ppsr) + '</span>' : '') + tallyHTML(res, n) + '</div>' +
         '<span class="res ' + cls + '">' + esc(word) + '</span></li>';
     }).join('') + '</ol>' +
     '<p class="hot-src">출처 : <a href="https://open.assembly.go.kr" target="_blank" rel="noopener">열린국회정보</a> 본회의 처리안건 · 22대 국회 · 이름을 누르면 국회 의안 정보로 가요</p>';
@@ -1149,7 +1161,7 @@ document.getElementById('majorlist').onclick = e => {
   const k = e.target.closest('button[data-kind]');
   if (k) { majorKind = k.dataset.kind; return majorP.then(drawMajor); }
   const b = e.target.closest('button[data-mp]');
-  if (b) openMember(everyone.find(x => x.name === b.dataset.mp));
+  if (b) openMember(everyone.find(x => x.cd === b.dataset.mp));
 };
 // 정치 백과: 처음 열 때 wiki.html 조각을 받아 끼운다
 let wikiP = null;
@@ -1190,7 +1202,7 @@ function openMember(m) {
 // 의견 많은 법안의 의원 이름 → 그 의원 화면
 document.getElementById('hotlist').onclick = e => {
   const b = e.target.closest('button[data-mp]');
-  if (b) openMember(everyone.find(x => x.name === b.dataset.mp));
+  if (b) openMember(everyone.find(x => x.cd === b.dataset.mp));
 };
 
 /* ---------- 비례대표 ----------
