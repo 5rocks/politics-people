@@ -5,6 +5,7 @@
     python refresh.py <인증키> --photos 고화질 사진 주소 수집 → data/photos.json
     python refresh.py <인증키> --activity 대표발의 · 공동발의 · 본회의 표결 → data/votes.json, data/bills/, data/cosponsor/
     python refresh.py --local           시·도지사 · 시장·군수·구청장(2026 지방선거 당선인, DATA_GO_KR_KEY) → data/local.json
+    python refresh.py <인증키> --major  탄핵소추·해임건의·체포동의·임명동의·선출 본회의 처리 결과 → data/major.json
     python refresh.py --hot             입법예고 중 국민 의견이 많은 법안 → data/hot.json (키 필요 없음)
     python refresh.py <인증키> --nec      학력·경력·득표(선관위, 환경변수 DATA_GO_KR_KEY 필요) → data/nec.json
     (인증키 자리에 $env:ASSEMBLY_KEY 를 쓰면 된다)
@@ -88,10 +89,16 @@ def build_index(rows):
     return by_code, by_name
 
 
-def get(url):
+def get(url, tries=3):
     req = urllib.request.Request(url, headers={'User-Agent': UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode('utf-8', 'replace')
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read().decode('utf-8', 'replace')
+    except (urllib.error.URLError, TimeoutError) as e:   # 국회 서버가 가끔 502를 준다. 잠깐 쉬고 다시
+        if tries <= 1 or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
+            raise
+        import time; time.sleep(3)
+        return get(url, tries - 1)
 
 
 def collect_photos(rows):
@@ -406,6 +413,97 @@ def collect_hot():
     print(f'{HOT} 저장됨 (진행 중 {len(items)}건, 최다 의견 {items[0][3]:,})')
 
 
+MAJOR = DATA / 'major.json'
+MAJOR_KIND = {'탄핵소추안': '탄핵소추안', '해임건의안': '해임건의안', '체포동의안': '체포동의안', '임명동의안': '임명동의안',
+              '선출안': '선출안', '추천안': '선출안'}   # 추천안(국회가 위원을 추천)도 국회가 뽑는 자리
+
+
+def collect_major(key):
+    """사람을 두고 국회가 표결하는 안건 → data/major.json  {"at": 최근 처리일, "items": [[의안ID, 의안명, 날짜, 결과, 종류], ...최신순]}
+
+    처리된 것은 '본회의 처리안건_기타'(nbslryaradshbpbpm): 날짜 = 본회의 처리일.
+    아직 처리 안 된 것(결과 '')은 '의안 접수목록'(BILLRCP)에만 있다: 날짜 = 발의일, 의안명에 제안자가 없다.
+    무기명 투표라 찬반 수·의원별 표는 API에 없다. 탄핵은 국회 소추까지다(파면 여부는 헌법재판소, API에 없음).
+    """
+    def kind(name):
+        m = re.search(r'\)\s*(\S+안)\s*(?:\([^()]*\))?\s*$', name)   # '대법원장(조희대) 탄핵소추안(…의원 등 180인)'
+        return MAJOR_KIND.get(m[1]) if m else None
+    items = {r['BILL_ID']: [r['BILL_ID'], r['BILL_NM'].strip(), r['RGS_PROC_DT'] or '', r['PROC_RESULT_CD'] or '', kind(r['BILL_NM'])]
+             for r in api(key, 'nbslryaradshbpbpm', AGE=22) if kind(r['BILL_NM'])}
+    for r in api(key, 'BILLRCP', ERACO='제22대'):
+        if r['BILL_ID'] not in items and not r['PROC_RSLT'] and kind(r['BILL_NM']):
+            items[r['BILL_ID']] = [r['BILL_ID'], r['BILL_NM'].strip(), r['PPSL_DT'] or '', '', kind(r['BILL_NM'])]
+    items = sorted(items.values(), key=lambda x: x[2], reverse=True)
+    add_counts(key, items)
+    if not any(x[4] == '탄핵소추안' for x in items):
+        sys.exit('탄핵소추안이 하나도 없다. API나 의안명 표기가 바뀌었는지 확인할 것.')
+    done = [x[2] for x in items if x[3]]
+    MAJOR.write_text(json.dumps({'at': max(done), 'items': items}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'{MAJOR} 저장됨 ({len(items)}건, 표결 전 {len(items) - len(done)}건)')
+
+
+# 회의록의 결과 선포: '대통령(윤석열) 탄핵소추안은 총 투표수 300표 중 가 204표, 부 85표, 기권 3표, 무효 8표로서 가결되었음을…'
+# PDF에서 뽑은 글자는 띄어쓰기가 들쭉날쭉해 공백을 다 지우고 찾는다. 형식이 제각각이다:
+#   '가 192표로서'(부·기권 없음) · '총 투표수 283매' · 문장 중간에 쪽 머리글 '4제428회-제3차(2025년8월27일)'이 끼어듦
+PAGE_HEAD = re.compile(r'\d*제\d+회[-－]제\d+차\(\d{4}년\d+월\d+일\)')
+
+
+def tallies(text):
+    """공백 없앤 회의록 본문 → [(앞 글자, [총, 가, 부, 기권, 무효]), ...]. 합이 총 투표수와 안 맞으면 버린다."""
+    out = []
+    for m in re.finditer(r'총투표수', text):
+        seg = PAGE_HEAD.sub('', text[m.start():m.start() + 160]).split('선포')[0]
+        n = [re.search(k + r'(\d+)[표매]', seg) for k in ('총투표수', '가', '부', '기권', '무효')]
+        if n[0] and n[1]:
+            v = [int(x[1]) if x else 0 for x in n]
+            if sum(v[1:]) == v[0]:
+                out.append((text[max(0, m.start() - 90):m.start()], v))
+    return out
+
+
+def add_counts(key, items):
+    """무기명 표결의 찬반 수를 본회의 회의록 PDF에서 찾아 item 끝에 [총, 가, 부, 기권, 무효]를 붙인다. 못 찾으면 None.
+    의원별 표는 어디에도 없다. 회의록은 회의 며칠 뒤에 올라오므로 최근 것은 다음 갱신 때 채워진다.
+    한 번 찾은 수는 바뀌지 않으니 이전 major.json에서 가져와 PDF를 다시 받지 않는다."""
+    from pypdf import PdfReader   # pip install pypdf — 이 기능에만 필요
+    import io
+    old = {x[0]: x[5] for x in json.loads(MAJOR.read_text(encoding='utf-8'))['items'] if len(x) > 5 and x[5]} if MAJOR.exists() else {}
+    todo = [x for x in items if x[3] and x[3] != '폐기' and x[0] not in old]   # 폐기 = 표결이 안 됐거나 불성립이라 선포할 수가 없다
+    said = {}   # 회의일 → [(앞 글자, 수), ...]
+
+    import datetime
+    def day(dt):
+        # 회의가 자정을 넘기면 회의록 날짜가 처리일 전날이다. 그래서 전날 회의록도 본다
+        prev = (datetime.date.fromisoformat(dt) - datetime.timedelta(days=1)).isoformat()
+        urls = {r['PDF_LINK_URL'] for d in (dt, prev) for r in api(key, 'nzbyfwhwaoanttzje', DAE_NUM=22, CONF_DATE=d) if r.get('PDF_LINK_URL')}
+        out = []
+        for url in urls:
+            out += tallies(re.sub(r'\s+', '', ''.join(p.extract_text() or '' for p in PdfReader(io.BytesIO(get_bytes(url))).pages)))
+        return dt, out
+    with ThreadPoolExecutor(4) as pool:
+        said = dict(pool.map(day, sorted({x[2] for x in todo})))
+    for x in items:
+        if x[0] in old:
+            x.append(old[x[0]])
+            continue
+        title = re.sub(r'\s+', '', re.sub(r'\([^()]*\)\s*$', '', x[1]))          # '대법원장(조희대)탄핵소추안'
+        who = re.search(r'(\([^()]+\)\S+안)$', title)                               # '(조희대)탄핵소추안'
+        # 연달아 선포하면 앞 글자에 앞 안건 이름도 들어 있다. 'OOO안은 총 투표수' 바로 앞에 붙은 것만 그 안건의 수다
+        hit = [n for pre, n in said.get(x[2], []) if who and re.search(re.escape(who[1]) + '[은는]$', PAGE_HEAD.sub('', pre))]
+        x.append(hit[-1] if hit else None)
+    print(f'찬반 수: {sum(1 for x in items if x[5])}건 (새로 찾음 {sum(1 for x in todo if x[5])}/{len(todo)})')
+
+
+def get_bytes(url, tries=3):
+    try:
+        return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=120).read()
+    except (urllib.error.URLError, TimeoutError):
+        if tries <= 1:
+            raise
+        import time; time.sleep(3)
+        return get_bytes(url, tries - 1)
+
+
 def main():
     if '--hot' in sys.argv:
         return collect_hot()
@@ -417,6 +515,8 @@ def main():
 
     if '--photos' in sys.argv:
         return collect_photos(fetch(key))
+    if '--major' in sys.argv:
+        return collect_major(key)
     if '--activity' in sys.argv:
         return collect_activity(key)
     if '--bills' in sys.argv:   # 발의 법안만 다시 (표결 수천 건은 건너뜀)

@@ -80,6 +80,7 @@ data/             미리 받아 둔 자료 (JSON)
   members.json      지역구 의원      pr.json        비례대표 의원
   votes.json        본회의 표결      bills/ · cosponsor/   의원별 발의 법안
   hot.json          입법예고 의견 수  local.json     지방선거 당선인
+  major.json        탄핵·인사 표결 결과
   sgg.json          시·군·구 지도 경계
 refresh.py        자료 수집기 (인증키는 환경변수로만)
 check_js.mjs      화면 계산 검사
@@ -105,6 +106,7 @@ python refresh.py $ASSEMBLY_KEY --bills      # 발의 법안만
 python refresh.py $ASSEMBLY_KEY --nec        # 선관위 당선인 정보
 python refresh.py --local                    # 지방선거 당선인 + 사진
 python refresh.py --hot                      # 의견 많은 법안 (키 필요 없음)
+python refresh.py $env:ASSEMBLY_KEY --major  # 탄핵·인사 표결 (탄핵소추·해임건의·체포동의·임명동의·선출)
 
 node check_js.mjs                            # 화면 계산 검사
 ```
