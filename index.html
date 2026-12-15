@@ -344,8 +344,8 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .views button{flex:none;white-space:nowrap;padding:11px 20px;border:0;border-radius:14px;background:none;font:inherit;font-size:16px;font-weight:700;color:var(--ink-3);cursor:pointer;transition:background .2s var(--ease),color .2s}
 .views button:hover{color:var(--ink)}
 .views button[aria-selected=true]{background:var(--ink);color:#fff}
-#issues{margin-top:20px;display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,2fr);gap:20px;align-items:start}
-#issues[hidden],.grid[hidden]{display:none}
+.board{margin-top:20px;display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,2fr);gap:20px;align-items:start}
+.board[hidden],.grid[hidden]{display:none}
 /* 전체 의원 */
 /* 비례대표: 지도 자리에 정당별 얼굴판 */
 #prwrap{flex:1;min-height:0;margin-top:10px;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 8px 0}
@@ -371,24 +371,24 @@ svg#map{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .prg b{max-width:100%;font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prg small.t{font-size:12.5px;color:var(--ink-3)}
 @media (max-width:900px){.prg ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.prg button{padding:6px 2px 8px}}
-#issues .intro{position:sticky;top:20px;background:var(--card);border-radius:28px;padding:32px}
-#issues .intro h2{font-size:30px;font-weight:800;line-height:1.3;letter-spacing:-.035em;text-wrap:balance}
-#issues .intro p{margin-top:14px;color:var(--ink-2);font-size:16px}
+.board .intro{position:sticky;top:20px;background:var(--card);border-radius:28px;padding:32px}
+.board .intro h2{font-size:30px;font-weight:800;line-height:1.3;letter-spacing:-.035em;text-wrap:balance}
+.board .intro p{margin-top:14px;color:var(--ink-2);font-size:16px}
 .steps{list-style:none;padding:0;margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .steps{counter-reset:st}
 .steps li{counter-increment:st;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--bg);font-size:14px;font-weight:600;color:var(--ink-3)}
 .steps li::before{content:counter(st);font-size:12px;font-weight:800;opacity:.7}
 .steps li[aria-current]{background:var(--blue);color:#fff}
 .steps li small{font-size:11.5px;font-weight:600;opacity:.85}
-#issues .intro .stepnote{margin-top:14px;font-size:14.5px;line-height:1.65}
-#issues .intro .stepnote b{color:var(--ink);font-weight:700}
-#issues .intro .when{margin-top:20px;padding:14px 16px;border-radius:16px;background:var(--bg);font-size:14px}
-#issues .list{background:var(--card);border-radius:28px;padding:12px 32px 24px}
+.board .intro .stepnote{margin-top:14px;font-size:14.5px;line-height:1.65}
+.board .intro .stepnote b{color:var(--ink);font-weight:700}
+.board .intro .when{margin-top:20px;padding:14px 16px;border-radius:16px;background:var(--bg);font-size:14px}
+.board .list{background:var(--card);border-radius:28px;padding:12px 32px 24px}
 .rank{list-style:none;padding:0}
 .rank li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:18px 0;border-top:1px solid var(--line)}
 .rank li:first-child{border-top:0}
 .rank .rk{font-size:22px;font-weight:800;color:var(--ink-3);line-height:1.3;letter-spacing:-.04em}
-.rank li:first-child .rk{color:var(--blue)}
+#issues .rank li:first-child .rk{color:var(--blue)}
 .rank .rb{min-width:0}
 .rank .rb a{display:block;color:var(--ink);font-size:18px;font-weight:700;line-height:1.4;text-decoration:none;letter-spacing:-.025em}
 .rank .rb a:hover{color:var(--blue)}
@@ -413,7 +413,27 @@ button.mp::after{content:"지도";margin-left:2px;padding:1px 6px;border-radius:
 .hot-src{margin-top:14px;font-size:13px;color:var(--ink-3)}
 .hot-src a{color:var(--ink-2);font-weight:600}
 .hot-empty{color:var(--ink-3);padding:12px 0}
-@media (max-width:900px){#issues{grid-template-columns:1fr}#issues .intro{position:static;padding:24px}#issues .intro h2{font-size:24px}#issues .list{padding:8px 20px 20px}}
+/* 탄핵·인사 표결 (refresh.py --major) */
+.mkinds{display:flex;flex-wrap:wrap;gap:6px;padding:14px 0 6px}
+.mkinds button{padding:8px 14px;border:0;border-radius:99px;background:var(--bg);font:inherit;font-size:14.5px;font-weight:700;color:var(--ink-2);cursor:pointer}
+.mkinds button[aria-pressed=true]{background:var(--ink);color:#fff}
+.mkinds small{margin-left:4px;font-weight:500;opacity:.7}
+.board#major .rank li{grid-template-columns:88px minmax(0,1fr) auto}
+.rank .rk.date{white-space:nowrap;font-size:14px;font-weight:600;color:var(--ink-3);line-height:1.6;letter-spacing:0}
+.rank .who{font-size:13.5px;font-weight:600;color:var(--ink-3)}
+.tally{display:block;margin-top:10px;max-width:420px}
+.tally .tbar{display:flex;gap:2px;height:8px;border-radius:99px;overflow:hidden;background:var(--bg)}
+.tally .tbar i.y{background:var(--blue)}.tally .tbar i.n{background:#F04452}.tally .tbar i.a{background:#C9CED4}
+.tally .tnum{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13.5px;color:var(--ink-3)}
+.tally .tnum b{font-weight:800;color:var(--ink)}
+.tally .tnum .y b{color:#1B64DA}.tally .tnum .n b{color:#D22030}
+.tally.wait{font-size:13px;color:var(--ink-3)}
+.res{align-self:center;padding:6px 12px;border-radius:10px;font-size:14px;font-weight:800;white-space:nowrap}
+.res.y{background:var(--blue-soft);color:#1B64DA}
+.res.n{background:#FFEBEE;color:#D22030}
+.res.x{background:var(--bg);color:var(--ink-3)}
+@media (max-width:600px){.board#major .rank li{grid-template-columns:minmax(0,1fr) auto}.board#major .rk.date{grid-column:1/-1}}
+@media (max-width:900px){.board{grid-template-columns:1fr}.board .intro{position:static;padding:24px}.board .intro h2{font-size:24px}.board .list{padding:8px 20px 20px}}
 @media (max-width:560px){
   .views{display:flex;overflow-x:auto;scrollbar-width:none}.views button{flex:1 0 auto;padding:11px 12px;font-size:15px;white-space:nowrap}
   .rank li{grid-template-columns:28px minmax(0,1fr);padding:16px 0}
@@ -439,9 +459,10 @@ button.mp::after{content:"지도";margin-left:2px;padding:1px 6px;border-radius:
     <button type="button" role="tab" data-view="people" aria-selected="false" aria-controls="mapview">비례대표</button>
     <button type="button" role="tab" data-view="local" aria-selected="false" aria-controls="mapview">시장·도지사</button>
     <button type="button" role="tab" data-view="issues" aria-selected="false" aria-controls="issues">의견 많은 법안</button>
+    <button type="button" role="tab" data-view="major" aria-selected="false" aria-controls="major">탄핵·인사 표결</button>
     <button type="button" role="tab" data-view="wiki" aria-selected="false" aria-controls="wiki">정치 백과</button>
   </nav>
-  <section id="issues" aria-label="의견 많은 법안" hidden>
+  <section id="issues" class="board" aria-label="의견 많은 법안" hidden>
     <div class="intro">
       <h2>지금 국민 의견이 몰린 법안</h2>
       <p>국회가 법을 만들기 전 의견을 받는 '입법예고' 중인 법안 가운데, 의견이 많이 달린 순서예요. 누르면 내용을 읽고 직접 의견을 낼 수 있어요.</p>
@@ -452,6 +473,19 @@ button.mp::after{content:"지도";margin-left:2px;padding:1px 6px;border-radius:
       <p class="when" id="hotwhen">불러오는 중…</p>
     </div>
     <div class="list" id="hotlist"></div>
+  </section>
+
+  <section id="major" class="board" aria-label="탄핵·인사 표결" hidden>
+    <div class="intro">
+      <h2>국회가 사람을 두고 한 표결</h2>
+      <p>법이 아니라 <b>사람</b>을 두고 국회 본회의가 표결한 안건이에요. 높은 공무원을 탄핵하거나, 총리·대법관 임명에 동의하거나, 국회의원 체포에 동의하는 일 같은 거예요.</p>
+      <p class="stepnote">모두 <b>무기명 투표</b>라 누가 찬성·반대했는지는 국회도 알 수 없어요. 전체 찬성·반대 수만 의장이 발표하고 <b>본회의 회의록</b>에 남아서, 그걸 옮겨 왔어요.<br>
+        '표결 전'은 발의만 되고 아직 본회의에서 처리하지 않은 안건이에요.<br>
+        탄핵은 국회가 <b>소추</b>까지 하고, 파면할지는 <b>헌법재판소</b>가 정해요. 여기 '가결'은 국회 소추가 통과됐다는 뜻이에요.<br>
+        <a class="towiki" href="#w-vote">이 표결들이 뭔지 정치 백과에서 보기 →</a></p>
+      <p class="when" id="majorwhen">불러오는 중…</p>
+    </div>
+    <div class="list" id="majorlist"></div>
   </section>
 
   <section id="wiki" aria-label="정치 백과" hidden></section>
@@ -1047,9 +1081,9 @@ const ARROW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" strok
 // 대표발의 의원: '복기왕ㆍ정동만의원 등 41인' → 이름마다 칩. 누르면 그 의원 화면으로(비례대표 포함)
 // 동명이인이 있으면 누구인지 모르니 이름만 둔다
 function sponsorsHTML(who, people) {
-  const m = who.match(/^(.+?)의원(?:\s*등\s*(\d+)인)?/);
+  const m = who.match(/^(.+)의원(?:\s*등\s*(\d+)인)?/);   // '박찬대의원ㆍ황운하의원 등 190인'처럼 이름마다 '의원'이 붙기도 한다
   if (!m) return esc(who);   // 정부 · 위원장 제안 등
-  const chips = m[1].split(/[ㆍ·,]\s*/).map(name => {
+  const chips = m[1].split(/[ㆍ·,]\s*/).map(n => n.replace(/의원$/, '')).map(name => {
     const same = people.filter(p => p.name === name);
     return same.length === 1
       ? '<button type="button" class="mp" data-mp="' + esc(name) + '"><i style="background:' + color(same[0].party) + '"></i>' +
@@ -1074,6 +1108,49 @@ function hotHTML(h, people = everyone) {
 }
 
 let hotP = null;
+
+/* ---------- 탄핵·인사 표결 (refresh.py --major) ----------
+   결과만 옮긴다. 무기명이라 찬반 수·의원별 표가 없다. 탄핵 '가결'은 국회 소추까지(파면은 헌법재판소). */
+const MKIND = {'탄핵소추안': '탄핵 소추', '해임건의안': '해임 건의', '체포동의안': '체포 동의', '임명동의안': '임명 동의', '선출안': '국회가 뽑는 자리'};
+// 처리 결과 → 화면 말. 폐기 = 정해진 시간 안에 표결이 끝나지 않았거나 투표가 성립하지 않음
+// '' = 아직 본회의에서 처리 안 됨(날짜는 발의일)
+const MRES = {'원안가결': ['가결', 'y'], '수정가결': ['가결', 'y'], '부결': ['부결', 'n'], '폐기': ['표결 안 됨', 'x'], '': ['표결 전', 'x']};
+// 회의록에서 뽑은 전체 수 [총, 가, 부, 기권, 무효]. 막대 = 총 투표수 대비
+function tallyHTML(res, n) {
+  if (!n) return res && res !== '폐기' ? '<span class="tally wait">찬반 수는 회의록이 공개되면 채워져요</span>' : '';
+  const part = [['찬성', n[1], 'y'], ['반대', n[2], 'n'], ['기권', n[3], 'a'], ['무효', n[4], 'a']].filter(x => x[1]);
+  return '<span class="tally"><span class="tbar" aria-hidden="true">' +
+    part.map(([, v, c]) => '<i class="' + c + '" style="flex:' + v + '"></i>').join('') + '</span>' +
+    '<span class="tnum">' + part.map(([w, v, c]) => '<span class="' + c + '">' + w + ' <b class="num">' + v + '</b></span>').join('') +
+    '<small>총 ' + n[0] + '표</small></span></span>';
+}
+const likmsUrl = id => 'https://likms.assembly.go.kr/bill/billDetail.do?billId=' + encodeURIComponent(id);
+let majorP = null, majorKind = '탄핵소추안';
+function majorHTML(d) {
+  if (!d || !d.items.length) return '<p class="hot-empty">지금은 모아 둔 자료가 없어요.</p>';
+  const n = {};
+  for (const x of d.items) n[x[4]] = (n[x[4]] || 0) + 1;
+  const items = d.items.filter(x => x[4] === majorKind);
+  return '<div class="mkinds" role="group" aria-label="종류">' + Object.keys(MKIND).filter(k => n[k]).map(k =>
+      '<button type="button" data-kind="' + k + '" aria-pressed="' + (k === majorKind) + '">' + MKIND[k] + '<small class="num">' + n[k] + '</small></button>').join('') + '</div>' +
+    '<ol class="rank">' + items.map(([id, name, dt, res, , n]) => {
+      const [title, who] = splitBill(name);
+      const m = title.match(/^(.*)\((.+?)\)\s*\S+$/);   // '대법원장(조희대) 탄핵소추안' → 대법원장 · 조희대
+      const [word, cls] = MRES[res] || [res, 'x'];
+      return '<li><span class="rk date num">' + esc(dt) + (res ? '' : '<br><small>발의</small>') + '</span>' +
+        '<div class="rb"><a href="' + esc(likmsUrl(id)) + '" target="_blank" rel="noopener">' + (m ? esc(m[2]) + ' <span class="who">' + esc(m[1]) + '</span>' : esc(title)) + '</a>' +
+        (who ? '<span class="rm">' + sponsorsHTML(who, everyone) + '</span>' : '') + tallyHTML(res, n) + '</div>' +
+        '<span class="res ' + cls + '">' + esc(word) + '</span></li>';
+    }).join('') + '</ol>' +
+    '<p class="hot-src">출처 : <a href="https://open.assembly.go.kr" target="_blank" rel="noopener">열린국회정보</a> 본회의 처리안건 · 22대 국회 · 이름을 누르면 국회 의안 정보로 가요</p>';
+}
+const drawMajor = d => { document.getElementById('majorlist').innerHTML = majorHTML(d); };
+document.getElementById('majorlist').onclick = e => {
+  const k = e.target.closest('button[data-kind]');
+  if (k) { majorKind = k.dataset.kind; return majorP.then(drawMajor); }
+  const b = e.target.closest('button[data-mp]');
+  if (b) openMember(everyone.find(x => x.name === b.dataset.mp));
+};
 // 정치 백과: 처음 열 때 wiki.html 조각을 받아 끼운다
 let wikiP = null;
 const loadWiki = () => wikiP ||= fetch('wiki.html', {cache: 'no-cache'}).then(r => r.text()).then(html => {
@@ -1158,12 +1235,17 @@ function drawPRCover() {
 document.querySelector('.views').onclick = e => {
   const b = e.target.closest('button[data-view]');
   if (!b) return;
-  const v = b.dataset.view, issues = v === 'issues', wiki = v === 'wiki';
+  const v = b.dataset.view, issues = v === 'issues', wiki = v === 'wiki', major = v === 'major';
   document.querySelectorAll('.views button').forEach(x => x.setAttribute('aria-selected', x === b));
   document.getElementById('issues').hidden = !issues;
   document.getElementById('wiki').hidden = !wiki;
-  document.getElementById('mapview').hidden = issues || wiki;
+  document.getElementById('major').hidden = !major;
+  document.getElementById('mapview').hidden = issues || wiki || major;
   if (wiki) return loadWiki();
+  if (major) return (majorP ||= getJSON('data/major.json')).then(d => {
+    drawMajor(d);
+    document.getElementById('majorwhen').textContent = d ? d.at + '까지 처리된 안건 · 찬반 수는 본회의 회의록 기준' : '';
+  });
   if (!issues) setMode({local: 'local', people: 'pr'}[v] || 'mp');
   if (issues) loadHot().then(h => {
     document.getElementById('hotlist').innerHTML = hotHTML(h);
